@@ -1,0 +1,9 @@
+[project]
+name = "pricescout"
+version = "0.1.0"
+description = "Compare grocery prices across Australian stores by name or barcode"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
