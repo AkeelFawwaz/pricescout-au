@@ -38,7 +38,26 @@ uvicorn pricescout.main:app --reload
 
 Open http://127.0.0.1:8000. The interactive API docs are at http://127.0.0.1:8000/docs.
 
-Run the tests with `pytest`.
+### Tests
+
+```powershell
+python -m playwright install chromium   # once, for the browser UI tests
+pytest --cov=pricescout
+```
+
+About 100 tests, 95% coverage, and nothing touches the real store sites:
+
+| File | Covers |
+|---|---|
+| `test_units.py` | Pack-size parsing (`24 x 375mL`, `5,760 sheets`, nappy weight ratings) and unit prices |
+| `test_matching.py` | Relevance, GTIN keys, same-product grouping (flavour variants and house brands kept apart) |
+| `test_parsers.py` | Each store's parser against trimmed copies of real responses |
+| `test_http.py` | Rate limiting, block detection, Woolworths session retry, barcode lookup (mocked HTTP) |
+| `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording |
+| `test_api.py` | Endpoints and input validation |
+| `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, markup injection, mobile layout |
+
+`test_ui.py` is skipped if Playwright isn't installed. Set `UI_SCREENSHOTS=<folder>` to save screenshots.
 
 ### Settings (environment variables, all optional)
 
