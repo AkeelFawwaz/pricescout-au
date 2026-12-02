@@ -1,0 +1,53 @@
+{
+  "snapshot_date": "2026-12-01",
+  "note": "Illustrative prices for demo and offline use. Not real quotes. Barcodes use the GS1 restricted-circulation range (2xxxxxxxxxxxx) and are not real product barcodes.",
+  "products": [
+    {"store": "woolworths", "id": "s-ww-001", "name": "Woolworths Full Cream Milk 2L", "brand": "Woolworths", "size": "2L", "price": 3.40},
+    {"store": "coles", "id": "s-co-001", "name": "Coles Full Cream Milk", "brand": "Coles", "size": "2L", "price": 3.40},
+    {"store": "coles", "id": "s-co-002", "name": "Coles Full Cream Milk", "brand": "Coles", "size": "3L", "price": 4.95},
+    {"store": "aldi", "id": "s-al-001", "name": "Farmdale Full Cream Milk 2L", "brand": "Farmdale", "size": "2L", "price": 3.39},
+    {"store": "woolworths", "id": "s-ww-002", "name": "a2 Milk Full Cream 2L", "brand": "a2 Milk", "size": "2L", "price": 6.50, "barcode": "2000000000017"},
+    {"store": "coles", "id": "s-co-003", "name": "a2 Milk Full Cream", "brand": "a2 Milk", "size": "2L", "price": 5.50, "was_price": 6.50, "special_text": "Save $1.00", "barcode": "2000000000017"},
+
+    {"store": "woolworths", "id": "s-ww-003", "name": "Tip Top The One White Sandwich Bread 700g", "brand": "Tip Top", "size": "700g", "price": 4.70, "barcode": "2000000000024"},
+    {"store": "coles", "id": "s-co-004", "name": "Tip Top The One White Sandwich Bread", "brand": "Tip Top", "size": "700g", "price": 3.50, "was_price": 4.70, "special_text": "Save $1.20", "barcode": "2000000000024"},
+    {"store": "woolworths", "id": "s-ww-004", "name": "Woolworths White Sandwich Bread 650g", "brand": "Woolworths", "size": "650g", "price": 2.40},
+    {"store": "coles", "id": "s-co-005", "name": "Coles White Sandwich Bread", "brand": "Coles", "size": "650g", "price": 2.40},
+    {"store": "aldi", "id": "s-al-002", "name": "Bakers Life White Sandwich Bread 650g", "brand": "Bakers Life", "size": "650g", "price": 2.29},
+
+    {"store": "woolworths", "id": "s-ww-005", "name": "Woolworths Free Range Eggs 12 Pack 700g", "brand": "Woolworths", "size": "12 pack", "price": 6.30},
+    {"store": "coles", "id": "s-co-006", "name": "Coles Free Range Eggs 12 Pack", "brand": "Coles", "size": "12 pack", "price": 6.30},
+    {"store": "aldi", "id": "s-al-003", "name": "Lodge Farms Free Range Eggs 12 Pack 700g", "brand": "Lodge Farms", "size": "12 pack", "price": 5.99},
+
+    {"store": "woolworths", "id": "s-ww-006", "name": "Arnott's Tim Tam Original Chocolate Biscuits 200g", "brand": "Arnott's", "size": "200g", "price": 3.00, "was_price": 6.00, "special_text": "1/2 Price", "barcode": "2000000000031"},
+    {"store": "coles", "id": "s-co-007", "name": "Arnott's Tim Tam Original Chocolate Biscuits", "brand": "Arnott's", "size": "200g", "price": 6.00, "special_text": "Pick any 2 for $8", "barcode": "2000000000031"},
+    {"store": "amazon", "id": "s-am-001", "name": "Arnott's Tim Tam Original Chocolate Biscuits Family Pack, 365g (Pack of 2)", "size": "365g (Pack of 2)", "price": 12.80},
+
+    {"store": "woolworths", "id": "s-ww-007", "name": "Vegemite Spread 380g", "brand": "Vegemite", "size": "380g", "price": 8.00, "barcode": "2000000000048"},
+    {"store": "coles", "id": "s-co-008", "name": "Vegemite Spread", "brand": "Vegemite", "size": "380g", "price": 8.00, "barcode": "2000000000048"},
+    {"store": "amazon", "id": "s-am-002", "name": "Vegemite Spread, 380g", "size": "380g", "price": 7.60},
+
+    {"store": "woolworths", "id": "s-ww-008", "name": "Coca-Cola Classic Soft Drink Cans 24 x 375mL", "brand": "Coca-Cola", "size": "24 x 375mL", "price": 22.00, "was_price": 34.00, "special_text": "Save $12.00", "barcode": "2000000000055"},
+    {"store": "coles", "id": "s-co-009", "name": "Coca-Cola Classic Soft Drink Cans", "brand": "Coca-Cola", "size": "24 x 375mL", "price": 34.00, "barcode": "2000000000055"},
+    {"store": "amazon", "id": "s-am-003", "name": "Coca-Cola Classic Soft Drink Cans 24 x 375mL", "size": "24 x 375mL", "price": 27.50},
+
+    {"store": "woolworths", "id": "s-ww-009", "name": "Woolworths Cavendish Bananas per 1kg", "brand": "Woolworths", "size": "1kg", "price": 4.50},
+    {"store": "coles", "id": "s-co-010", "name": "Coles Bananas Cavendish", "brand": "Coles", "size": "1kg", "price": 4.50},
+    {"store": "aldi", "id": "s-al-004", "name": "Cavendish Bananas per kg", "size": "1kg", "price": 3.99},
+
+    {"store": "woolworths", "id": "s-ww-010", "name": "Moccona Classic Medium Roast Freeze Dried Instant Coffee 200g", "brand": "Moccona", "size": "200g", "price": 13.00, "was_price": 18.00, "special_text": "Save $5.00", "barcode": "2000000000062"},
+    {"store": "coles", "id": "s-co-011", "name": "Moccona Classic Medium Roast Freeze Dried Instant Coffee", "brand": "Moccona", "size": "200g", "price": 18.00, "barcode": "2000000000062"},
+    {"store": "amazon", "id": "s-am-004", "name": "Moccona Classic Medium Roast Freeze Dried Instant Coffee 200g", "size": "200g", "price": 14.50},
+    {"store": "aldi", "id": "s-al-005", "name": "Alcafe Freeze Dried Instant Coffee 200g", "brand": "Alcafe", "size": "200g", "price": 8.99},
+
+    {"store": "woolworths", "id": "s-ww-011", "name": "Sanitarium Weet-Bix Breakfast Cereal 1.2kg", "brand": "Sanitarium", "size": "1.2kg", "price": 7.50, "barcode": "2000000000079"},
+    {"store": "coles", "id": "s-co-012", "name": "Sanitarium Weet-Bix Breakfast Cereal", "brand": "Sanitarium", "size": "1.2kg", "price": 7.50, "barcode": "2000000000079"},
+    {"store": "amazon", "id": "s-am-005", "name": "Sanitarium Weet-Bix Breakfast Cereal 1.2kg", "size": "1.2kg", "price": 6.90},
+    {"store": "aldi", "id": "s-al-006", "name": "Goldenvale Wheat Biscuits Breakfast Cereal 1.2kg", "brand": "Goldenvale", "size": "1.2kg", "price": 4.49},
+
+    {"store": "woolworths", "id": "s-ww-012", "name": "Quilton 3 Ply Toilet Tissue 18 Pack", "brand": "Quilton", "size": "18 pack", "price": 13.50, "barcode": "2000000000086"},
+    {"store": "coles", "id": "s-co-013", "name": "Quilton 3 Ply Toilet Tissue", "brand": "Quilton", "size": "18 pack", "price": 9.00, "was_price": 13.50, "special_text": "1/3 Off", "barcode": "2000000000086"},
+    {"store": "amazon", "id": "s-am-006", "name": "Quilton 3 Ply Toilet Tissue 18 Pack", "size": "18 pack", "price": 12.99},
+    {"store": "aldi", "id": "s-al-007", "name": "Confidence 3 Ply Toilet Tissue 24 Pack", "brand": "Confidence", "size": "24 pack", "price": 9.99}
+  ]
+}
