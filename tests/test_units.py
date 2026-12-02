@@ -19,6 +19,12 @@ from pricescout.units import Quantity, parse_quantity, unit_price_for, unit_pric
         ("Arnotts-6 PackX 200G-Original", 1200, "mass"),
         ("Tim Tam Original 7.1 oz (200 g), Set of 3", 600, "mass"),
         ("18 pack", 18, "count"),
+        ("100 sheets", 100, "sheets"),
+        ("Sorbent Toilet Paper 3 Ply 32 Pack 5,760 sheets", 5760, "sheets"),
+        ("1,000g", 1000, "mass"),
+        ("Mamia Size 1 Nappies Newborn Up to 5kg 28 Pack", 28, "count"),
+        ("Mamia Size 2 Nappies 4-8kg 56pk", 56, "count"),
+        ("Ultra Dry Nappies Size 4 Toddler (9-14kg) 50 pack", 50, "count"),
         ("Free Range Eggs 12 Pack", 12, "count"),
         ("1 dozen", 12, "count"),
     ],
@@ -49,6 +55,8 @@ def test_unit_price_from_store_measure():
     assert unit_price_from_measure(4.5, "1KG").price == 0.45  # per 100g
     each = unit_price_from_measure(0.9, "1EA")
     assert (each.price, each.per) == (0.9, "each")
+    sheets = unit_price_from_measure(0.24, "100 sheets")
+    assert (sheets.price, sheets.per) == (0.24, "100 sheets")
 
 
 def test_unit_price_needs_quantity():

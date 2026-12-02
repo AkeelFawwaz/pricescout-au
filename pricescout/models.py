@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Dimension = Literal["mass", "volume", "count"]
+Dimension = Literal["mass", "volume", "count", "sheets"]
 Mode = Literal["auto", "live", "sample"]
 
 
@@ -21,7 +21,7 @@ class UnitPrice(BaseModel):
     """Price normalised to a standard quantity so different pack sizes compare fairly."""
 
     price: float
-    per: str  # "100g", "1L" or "each"
+    per: str  # "100g", "1L", "each" or "100 sheets"
     dimension: Dimension
 
 

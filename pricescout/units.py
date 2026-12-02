@@ -40,16 +40,22 @@ _MULTI_REV = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\s*x\s*(\d+)\b", re.I)
 _SINGLE = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\b", re.I)
 _PACK_OF = re.compile(r"\b(?:pack|case|box|set)\s+of\s+(\d+)\b", re.I)
 _COUNT = re.compile(
-    r"(\d+)\s*(?:pack|pk|ea|each|count|ct|eggs?|rolls?|capsules?|pods?|tablets?|bags?|sheets?|pieces?|pcs)\b",
+    r"(\d+)\s*(?:pack|pk|ea|each|count|ct|eggs?|rolls?|capsules?|pods?|tablets?|bags?|pieces?|pcs)\b",
     re.I,
 )
+# Toilet paper, tissues and paper towel are priced per 100 sheets, not per item.
+_SHEETS = re.compile(r"(\d+)\s*(?:sheets?|sht)\b", re.I)
 _DOZEN = re.compile(r"\b(?:(\d+)\s*)?dozen\b", re.I)
+_THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+# "Up to 5kg" or "4-8kg" on nappies and the like is a weight rating, not the pack size.
+_NOT_PACK_SIZE = re.compile(r"(?:up\s*to|upto|\d\s*[-–]|[<>])\s*$", re.I)
 
 # Standard comparison unit per dimension: (base-unit amount, label)
 STANDARD_UNITS: dict[Dimension, tuple[float, str]] = {
     "mass": (100, "100g"),
     "volume": (1000, "1L"),
     "count": (1, "each"),
+    "sheets": (100, "100 sheets"),
 }
 
 
@@ -74,8 +80,10 @@ def parse_quantity(text: str | None) -> Quantity | None:
     """Return the total quantity described by a size string or product title."""
     if not text:
         return None
-    text = text.replace("×", "x")
+    text = _THOUSANDS.sub("", text.replace("×", "x"))  # "5,760 sheets" -> "5760 sheets"
 
+    if m := _SHEETS.search(text):
+        return Quantity(int(m.group(1)), "sheets")
     if m := _MULTI.search(text):
         amount, dim = _measure(m.group(2), m.group(3))
         return Quantity(int(m.group(1)) * amount, dim)
@@ -86,7 +94,8 @@ def parse_quantity(text: str | None) -> Quantity | None:
     pack_of = _PACK_OF.search(text)
     multiplier = int(pack_of.group(1)) if pack_of else 1
 
-    if m := _SINGLE.search(text):
+    single = next((m for m in _SINGLE.finditer(text) if not _NOT_PACK_SIZE.search(text[: m.start()])), None)
+    if m := single:
         amount, dim = _measure(m.group(1), m.group(2))
         return Quantity(amount * multiplier, dim)
     if m := _COUNT.search(text):
