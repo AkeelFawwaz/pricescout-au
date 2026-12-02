@@ -1,0 +1,111 @@
+# PriceScout AU
+
+Find the cheapest place to buy groceries in Australia. Search by product name or barcode and
+PriceScout checks **Woolworths, Coles, Aldi and Amazon AU** at the same time. It compares
+**unit prices** ($/L, $/100g, $/each), so different pack sizes compare fairly, and it shows you
+where each item is cheapest.
+
+Built with Python 3.12, FastAPI, httpx, BeautifulSoup and RapidFuzz, with a plain HTML/JS front
+end (no build step) and SQLite for price history.
+
+## Features
+
+- **Searches all stores at once.** Stores are queried concurrently, and a slow or blocked store
+  never breaks the search.
+- **Fair comparisons.** Sizes like `24 x 375mL`, `365g (Pack of 2)` or `18 pack` are parsed and
+  converted to a standard unit price. The app shows the **best value**, the **lowest shelf price**
+  and the cheapest option at each store.
+- **Barcode search.** A barcode is looked up in [Open Food Facts](https://world.openfoodfacts.org),
+  and every store is then searched for that product. Woolworths publishes barcodes, so those
+  matches are exact. The other stores are matched by name and size.
+- **Same-product matching.** The same item at different stores is grouped together, with the
+  saving shown. House brands are kept apart, so Coles milk is not treated as Woolworths milk.
+- **Price history.** Every live price seen is stored in SQLite and shown as a chart, with
+  lowest, highest and average prices.
+- **Live, Sample or Auto mode.** Auto uses live prices and falls back to the bundled sample
+  dataset for any store that fails, so the demo always works.
+- **Polite scraping.** Results are cached (15 min), requests to each store are spaced apart,
+  and the app tells you when a store blocks it instead of failing silently.
+
+## Running it
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn pricescout.main:app --reload
+```
+
+Open http://127.0.0.1:8000. The interactive API docs are at http://127.0.0.1:8000/docs.
+
+Run the tests with `pytest`.
+
+### Settings (environment variables, all optional)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PRICESCOUT_STORES` | `woolworths,coles,aldi,amazon` | Stores to search |
+| `PRICESCOUT_CACHE_TTL` | `900` | Seconds to reuse a store's results for the same search |
+| `PRICESCOUT_MIN_INTERVAL` | `1.5` | Minimum seconds between requests to one store |
+| `PRICESCOUT_TIMEOUT` | `15` | HTTP timeout per request |
+| `PRICESCOUT_DB` | `pricescout.sqlite3` | Price history database |
+
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/search?q=milk 2L&mode=auto&stores=coles,aldi` | Compare prices for a search |
+| `GET /api/barcode/{code}?mode=auto` | Compare prices for a barcode |
+| `GET /api/history/{store}/{product_id}?source=live` | Price history for one listing |
+| `GET /api/stores` | Configured stores |
+
+## How it works
+
+```
+browser ──> FastAPI (main.py)
+              └─ PriceService (service.py)
+                   ├─ store adapters, run concurrently (stores/*.py)
+                   │     Woolworths: site JSON search API (includes barcodes)
+                   │     Coles:      search JSON embedded in the page (__NEXT_DATA__)
+                   │     Aldi:       product tiles in the search page HTML
+                   │     Amazon AU:  search results page HTML
+                   ├─ sample catalog fallback (sample.py, data/sample_prices.json)
+                   ├─ matching: relevance, barcode keys, same-product groups (matching.py)
+                   ├─ unit parsing and unit prices (units.py)
+                   └─ SQLite price history (history.py)
+```
+
+**Matching barcodes across stores.** Woolworths reports GTIN-14 codes (e.g. `79310072000281`),
+while the pack and Open Food Facts use EAN-13 (`9310072000282`). `gtin_key()` pads every code to
+14 digits and drops the packaging-indicator and check digits, so both reduce to the same key.
+
+**Choosing the unit to compare.** A search for "milk" also returns milk chocolate. The service
+works out which unit the top-ranked results use (volume, in this case) and only compares
+listings in that unit.
+
+**Adding a store.** Subclass `StoreAdapter`, implement `search()` with a static parse method,
+register it in `stores/__init__.py`, and add a parser test with a saved response.
+
+## Limitations and responsible use
+
+- This is a personal and portfolio project. It reads each store's public website, and sites
+  change, so a scraper can stop working without notice. The parser tests and the Auto-mode
+  fallback are there to make that obvious and harmless.
+- **Amazon's conditions of use prohibit scraping**, and Amazon often answers automated requests
+  with a captcha. For anything beyond personal experimentation, use the Amazon Product Advertising
+  API, or remove `amazon` from `PRICESCOUT_STORES`. Check each store's terms and `robots.txt`
+  before running this beyond personal use.
+- Online prices can differ from in-store prices. Aldi has no online grocery ordering, so its
+  prices are the ones advertised on its website.
+- Coles, Aldi and Amazon don't publish barcodes in search results, so matches for those stores
+  rely on name and size.
+- The sample dataset (`pricescout/data/sample_prices.json`) is illustrative and not real quotes.
+  Its barcodes use the GS1 internal-use range (starting with 2), so they never collide with real
+  products. Price history for sample items is simulated.
+
+## Ideas for next steps
+
+- Scan barcodes with the phone camera (`BarcodeDetector` API) in the web UI
+- Shopping-list mode: the cheapest store for a whole basket, or the cheapest split across two stores
+- Scheduled price checks and email or push alerts when an item drops below a target price
+- Deploy with Docker and a scheduled worker that builds price history daily
