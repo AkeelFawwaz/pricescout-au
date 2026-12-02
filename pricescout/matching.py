@@ -103,7 +103,11 @@ def same_product(a: Offer, b: Offer) -> bool:
         brand_words = keywords(x.brand)
         if brand_words and not brand_words <= other_words:
             return False
-    return fuzz.token_set_ratio(" ".join(sorted(wa)), " ".join(sorted(wb))) >= 90
+    ta, tb = " ".join(sorted(wa)), " ".join(sorted(wb))
+    # token_set_ratio alone scores 100 whenever one title's words are a subset of the other's,
+    # which would match a generic "Moccona Instant Coffee 200g" to every Moccona flavour.
+    # token_sort_ratio also penalises words that only one side has.
+    return fuzz.token_set_ratio(ta, tb) >= 90 and fuzz.token_sort_ratio(ta, tb) >= 88
 
 
 def group_offers(offers: list[Offer]) -> list[ProductGroup]:

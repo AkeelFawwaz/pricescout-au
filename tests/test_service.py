@@ -42,6 +42,30 @@ def test_best_value_uses_unit_price(tmp_path):
     assert [o.store for o in resp.store_best] == ["coles", "woolworths"]
 
 
+def named(store, name, price, size, brand):
+    return Offer(store=store, store_product_id=f"{store}-{name}", name=name, brand=brand, size=size,
+                 price=price, unit_price=unit_price_for(price, parse_quantity(size)))
+
+
+def test_partial_matches_dropped_when_full_matches_exist(tmp_path):
+    ww = FakeStore("woolworths", [named("woolworths", "Moccona Classic Coffee 200g", 14.0, "200g", "Moccona")])
+    aldi = FakeStore("aldi", [named("aldi", "Alcafe Aroma Instant Coffee 200g", 6.29, "200g", "Alcafe")])
+    resp = asyncio.run(make_service(tmp_path, [ww, aldi]).search("moccona coffee 200g", mode="live"))
+    assert [o.store for o in resp.offers] == ["woolworths"]
+    assert resp.best_value.store == "woolworths"
+
+
+def test_cheapest_ignores_listings_in_other_units(tmp_path):
+    aldi = FakeStore("aldi", [
+        named("aldi", "Olive Tree Olive Oil 1L", 8.79, "1L", "Olive Tree"),
+        named("aldi", "Olive Tree Olive Oil 500ml", 5.49, "500ml", "Olive Tree"),
+        named("aldi", "Ocean Rise Salmon in Olive Oil 95g", 1.59, "95g", "Ocean Rise"),
+    ])
+    resp = asyncio.run(make_service(tmp_path, [aldi]).search("olive oil", mode="live"))
+    assert resp.compare_per == "1L"
+    assert resp.cheapest.name == "Olive Tree Olive Oil 500ml"
+
+
 def test_auto_mode_falls_back_to_sample_when_blocked(tmp_path):
     blocked = FakeStore("coles", error=StoreBlockedError("Coles refused the request (HTTP 403)"))
     ok = FakeStore("woolworths", [milk("woolworths", 3.40)])

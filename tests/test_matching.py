@@ -64,6 +64,17 @@ def test_unbranded_listing_must_mention_the_brand():
     assert same_product(coles, amazon_same)
 
 
+def test_flavour_variants_are_not_the_same_product():
+    medium = offer("woolworths", "Moccona Freeze Dried Instant Coffee Classic Medium Roast 200g", 14.0, "200g", "Moccona")
+    kenya = offer("woolworths", "Moccona Freeze Dried Instant Coffee Mocha Kenya Style 200g", 14.0, "200g", "Moccona")
+    generic = offer("amazon", "Moccona Freeze Dried Instant Coffee 200g", 23.6)
+    reordered = offer("amazon", "Moccona Classic Medium Roast Freeze Dried Instant Coffee 200g", 13.0)
+    assert not same_product(medium, generic)
+    assert not same_product(kenya, generic)
+    assert same_product(medium, reordered)
+    assert not same_product(kenya, reordered)
+
+
 def test_group_offers_reports_saving():
     groups = group_offers([
         offer("woolworths", "Vegemite Spread 380g", 8.0, "380g", "Vegemite"),

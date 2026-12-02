@@ -33,6 +33,8 @@ def describe_error(exc: BaseException) -> str:
 
 
 class PriceService:
+    RELEVANCE_WINDOW = 0.3
+
     def __init__(
         self,
         adapters: dict[str, StoreAdapter],
@@ -102,14 +104,20 @@ class PriceService:
                 offers.append(offer)
 
         self.history.record([o for o in offers if o.source == DataSource.LIVE])
-        relevant = [o for o in offers if o.relevance >= self._min_relevance]
+        # Keep results close to the best match: when some listings match every search word,
+        # drop ones that only match half (e.g. other brands' coffee when searching "moccona coffee").
+        top = max((o.relevance for o in offers), default=0.0)
+        floor = max(self._min_relevance, top - self.RELEVANCE_WINDOW)
+        relevant = [o for o in offers if o.relevance >= floor]
         return self._summarise(query, mode, statuses, relevant)
 
     def _summarise(self, query: str, mode: Mode, statuses: list[StoreStatus], offers: list[Offer]) -> SearchResponse:
         dimension = dominant_dimension(offers)
         comparable = [o for o in offers if o.in_stock and o.unit_price and o.unit_price.dimension == dimension]
         best_value = min(comparable, key=lambda o: o.unit_price.price, default=None)  # type: ignore[union-attr]
-        cheapest = min((o for o in offers if o.in_stock), key=lambda o: o.price, default=None)
+        # Lowest shelf price among the comparable listings, so a 95g tin of "salmon in olive oil"
+        # can't win a search for olive oil.
+        cheapest = min(comparable or [o for o in offers if o.in_stock], key=lambda o: o.price, default=None)
 
         store_best: dict[str, Offer] = {}
         for o in comparable:
