@@ -52,8 +52,18 @@ def _service(request: Request) -> PriceService:
     return request.app.state.service
 
 
-def _stores(stores: str | None) -> list[str] | None:
-    return [s.strip().lower() for s in stores.split(",") if s.strip()] if stores else None
+def _stores(request: Request, stores: str | None) -> list[str] | None:
+    if not stores:
+        return None
+    keys = [s.strip().lower() for s in stores.split(",") if s.strip()]
+    known = _service(request).adapters
+    unknown = [k for k in keys if k not in known]
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown store(s): {', '.join(unknown)}. Choose from: {', '.join(known)}.",
+        )
+    return keys or None
 
 
 @app.get("/api/stores", response_model=list[StoreInfo])
@@ -69,7 +79,7 @@ async def search(
     stores: str | None = Query(None, description="Comma-separated store keys; default all"),
     limit: int = Query(10, ge=1, le=36, description="Results per store"),
 ):
-    return await _service(request).search(q.strip(), mode, _stores(stores), limit)
+    return await _service(request).search(q.strip(), mode, _stores(request, stores), limit)
 
 
 @app.get("/api/barcode/{code}", response_model=SearchResponse)
@@ -83,7 +93,7 @@ async def search_barcode(
     cleaned = clean_barcode(code)
     if cleaned is None:
         raise HTTPException(status_code=422, detail="A barcode has 8 to 14 digits.")
-    return await _service(request).search_barcode(cleaned, mode, _stores(stores), limit)
+    return await _service(request).search_barcode(cleaned, mode, _stores(request, stores), limit)
 
 
 @app.get("/api/history/{store}/{product_id}", response_model=list[PricePoint])

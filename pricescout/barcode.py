@@ -39,9 +39,11 @@ def clean_barcode(code: str) -> str | None:
     return digits if 8 <= len(digits) <= 14 else None
 
 
-async def lookup_barcode(code: str, timeout: float = 8.0) -> BarcodeProduct | None:
+async def lookup_barcode(
+    code: str, timeout: float = 8.0, transport: httpx.AsyncBaseTransport | None = None
+) -> BarcodeProduct | None:
     try:
-        async with httpx.AsyncClient(timeout=timeout, headers={"User-Agent": USER_AGENT}) as client:
+        async with httpx.AsyncClient(timeout=timeout, headers={"User-Agent": USER_AGENT}, transport=transport) as client:
             response = await client.get(
                 OFF_URL.format(code=code), params={"fields": "product_name,brands,quantity"}
             )
