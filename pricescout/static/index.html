@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PriceScout AU: find the cheapest groceries</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1 class="logo">Price<span>Scout</span> <small>AU</small></h1>
+      <p class="tagline">Compare grocery prices across Woolworths, Coles, Aldi and Amazon, by name or barcode.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form id="search-form" class="search" autocomplete="off">
+      <div class="search-row">
+        <input id="q" name="q" type="search" required minlength="2" maxlength="100"
+               placeholder="Search e.g. “full cream milk 2L”, or type a barcode" aria-label="Product name or barcode">
+        <button type="submit" id="go">Compare</button>
+      </div>
+      <div class="options">
+        <fieldset class="segmented" aria-label="Data source">
+          <label title="Live prices; sample data for any store that fails"><input type="radio" name="mode" value="auto" checked><span>Auto</span></label>
+          <label title="Live prices only"><input type="radio" name="mode" value="live"><span>Live</span></label>
+          <label title="Offline sample data"><input type="radio" name="mode" value="sample"><span>Sample</span></label>
+        </fieldset>
+        <fieldset id="store-toggles" class="store-toggles" aria-label="Stores"></fieldset>
+      </div>
+      <div class="examples">Try:
+        <button type="button" data-q="full cream milk 2L">milk 2L</button>
+        <button type="button" data-q="tim tam original">Tim Tam</button>
+        <button type="button" data-q="weet-bix 1.2kg">Weet-Bix</button>
+        <button type="button" data-q="coca-cola 24 x 375ml">Coke 24pk</button>
+        <button type="button" data-q="toilet paper 3 ply">toilet paper</button>
+        <button type="button" data-q="2000000000062" title="Sample barcode">barcode 2000000000062</button>
+      </div>
+    </form>
+
+    <section id="results" hidden>
+      <div id="store-status" class="store-status"></div>
+      <p id="message" class="message" hidden></p>
+      <div id="summary" class="summary"></div>
+      <section id="groups-section" hidden>
+        <h2>Same product, different stores</h2>
+        <div id="groups" class="groups"></div>
+      </section>
+      <section id="all-section" hidden>
+        <div class="list-head">
+          <h2>All results <span id="count" class="muted"></span></h2>
+          <label class="sort">Sort by
+            <select id="sort">
+              <option value="unit">Unit price</option>
+              <option value="price">Shelf price</option>
+              <option value="relevance">Best match</option>
+              <option value="store">Store</option>
+            </select>
+          </label>
+        </div>
+        <ul id="offers" class="offers"></ul>
+      </section>
+    </section>
+
+    <section id="loading" class="loading" hidden aria-live="polite">
+      <div class="spinner"></div><p>Checking stores…</p>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Portfolio project. Prices are read from each store's public website and may differ in store.
+      “Sample” results are illustrative demo data, not live prices.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
