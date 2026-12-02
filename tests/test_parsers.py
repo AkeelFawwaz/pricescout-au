@@ -23,14 +23,25 @@ WOOLWORTHS_JSON = {
             "PackageSize": "200g", "Brand": "Arnott's", "IsAvailable": True, "CentreTag": {},
         }]},
         {"Products": [{"Stockcode": 1, "Price": None, "DisplayName": "Unavailable thing"}]},
+        {"Products": [{
+            "Stockcode": 777, "DisplayName": "Bananas Kids 5 pack", "PackageSize": "5 pack", "Price": 3.9,
+            "HasCupPrice": True, "CupPrice": 3.9, "CupMeasure": "1EA", "IsAvailable": True,
+        }]},
+        {"Products": [{
+            "Stockcode": 888, "DisplayName": "Quilton White 3 Ply Toilet Paper 24 pack", "PackageSize": "24 pack",
+            "Price": 13.8, "HasCupPrice": True, "CupPrice": 0.32, "CupMeasure": "100 sheets", "IsAvailable": True,
+        }]},
     ]
 }
 
 
 def test_woolworths_parse():
     offers = WoolworthsStore.parse_search(WOOLWORTHS_JSON)
-    assert len(offers) == 2
-    milk, timtam = offers
+    assert len(offers) == 4
+    milk, timtam, bananas, toilet_paper = offers
+    # "$3.90 / 1EA" on a 5 pack is really the pack price; unit price is per banana
+    assert (bananas.unit_price.price, bananas.unit_price.per) == (0.78, "each")
+    assert (toilet_paper.unit_price.price, toilet_paper.unit_price.per) == (0.32, "100 sheets")
     assert milk.price == 3.4 and milk.was_price is None and not milk.on_special
     assert milk.barcode == "19300633563025"
     assert milk.unit_price.price == 1.7 and milk.unit_price.per == "1L"
@@ -97,14 +108,33 @@ ALDI_HTML = """
 <div data-test="product-tile__unit-of-measurement"><p>200 g</p></div>
 <div data-test="product-tile__price"><span class="base-price__was">$4.99</span><span class="base-price__sale">$3.49</span></div>
 </a></div></div>
+<div class="product-teaser-item"><div class="product-tile" data-test="product-tile">
+<a href="/product/sorbent-toilet-paper-000000000000222222" class="base-link product-tile__link">
+<div data-test="product-tile__brandname"><p>SORBENT</p></div>
+<div data-test="product-tile__name"><p>Sorbent Toilet Paper 3 Ply 32 Pack</p></div>
+<div data-test="product-tile__unit-of-measurement"><p>5,760 sheets</p></div>
+<div data-test="product-tile__price"><span>$13.49</span></div>
+</a></div></div>
+<div class="product-teaser-item"><div class="product-tile" data-test="product-tile">
+<a href="/product/cucina-egg-pappardelle-000000000000333333" class="base-link product-tile__link">
+<div data-test="product-tile__brandname"><p>CUCINA</p></div>
+<div data-test="product-tile__name"><p>Free Range Egg Pappardelle 375g</p></div>
+<div data-test="product-tile__unit-of-measurement"><p>100 g</p></div>
+<div data-test="product-tile__comparison-price"><p>($4.49 per 100 g)</p></div>
+<div data-test="product-tile__price"><span>$4.49</span></div>
+</a></div></div>
 </div>
 """
 
 
 def test_aldi_parse_tiles():
     offers = AldiStore.parse_html(ALDI_HTML)
-    assert len(offers) == 2
-    milk, choc = offers
+    assert len(offers) == 4
+    milk, choc, paper, pasta = offers
+    assert paper.name == "Sorbent Toilet Paper 3 Ply 32 Pack"  # brand not repeated
+    assert paper.unit_price.per == "100 sheets" and paper.unit_price.price == pytest.approx(0.2342, abs=1e-4)
+    assert pasta.size is None  # "100 g" contradicts the 375g in the name
+    assert pasta.unit_price.price == pytest.approx(1.1973, abs=1e-4)
     assert milk.name == "Farmdale Full Cream Milk 2L" and milk.brand == "Farmdale"
     assert milk.price == 3.39 and milk.store_product_id == "398894"
     assert milk.unit_price.price == 1.7 and milk.unit_price.per == "1L"

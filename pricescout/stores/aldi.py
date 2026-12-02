@@ -61,10 +61,19 @@ class AldiStore(StoreAdapter):
             brand = _text(tile.select_one('[data-test="product-tile__brandname"]'))
             name = _text(tile.select_one('[data-test="product-tile__name"]')) or tile.get("title") or ""
             size = _text(tile.select_one('[data-test="product-tile__unit-of-measurement"]'))
+            # The size field is sometimes a serving size ("100 g" on a 375g pack); trust the
+            # pack size in the product name when the two disagree.
+            name_qty, size_qty = parse_quantity(name), parse_quantity(size)
+            size_is_wrong = bool(
+                name_qty and size_qty and name_qty.dimension == size_qty.dimension and not name_qty.same_size(size_qty)
+            )
+            if size_is_wrong:
+                size = None
 
             unit = None
             comparison = _text(tile.select_one('[data-test="product-tile__comparison-price"]'))
-            if comparison and (m := _COMPARISON.search(comparison)):
+            # A comparison price worked out from a wrong size is wrong too, so skip it then.
+            if comparison and not size_is_wrong and (m := _COMPARISON.search(comparison)):
                 unit = unit_price_from_measure(float(m.group(1)), m.group(2))
             if unit is None:
                 unit = unit_price_for(price, parse_quantity(size) or parse_quantity(name))
@@ -81,7 +90,11 @@ class AldiStore(StoreAdapter):
                 Offer(
                     store="aldi",
                     store_product_id=id_match.group(1).lstrip("0") if id_match else (href or name),
-                    name=f"{display_brand} {name}".strip() if display_brand else name,
+                    name=(
+                        f"{display_brand} {name}"
+                        if display_brand and not name.lower().startswith(display_brand.lower())
+                        else name
+                    ),
                     brand=display_brand,
                     size=size,
                     price=price,

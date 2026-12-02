@@ -36,7 +36,8 @@ class AmazonStore(StoreAdapter):
         super().__init__(**kwargs)
 
     async def search(self, query: str, limit: int = 10) -> list[Offer]:
-        response = await self._request("GET", f"https://www.amazon.com.au/s?k={quote_plus(query)}")
+        # i=grocery limits results to the Grocery department (otherwise "bananas" finds toy bananas).
+        response = await self._request("GET", f"https://www.amazon.com.au/s?k={quote_plus(query)}&i=grocery")
         return self.parse_html(response.text, limit)
 
     @staticmethod

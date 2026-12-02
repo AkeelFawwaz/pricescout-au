@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import quote
 
 from ..models import Offer
-from ..units import unit_price_from_measure
+from ..units import parse_quantity, unit_price_for, unit_price_from_measure
 from .base import StoreAdapter, StoreBlockedError, StorePageFormatError
 
 
@@ -69,6 +69,14 @@ class WoolworthsStore(StoreAdapter):
                 unit = None
                 if p.get("HasCupPrice") and p.get("CupPrice") is not None:
                     unit = unit_price_from_measure(p["CupPrice"], p.get("CupMeasure"))
+                # Multi-packs sometimes quote the whole pack as "per 1EA" (e.g. bananas 5 pack
+                # at $3.90 / 1EA); recompute from the pack size in that case.
+                pack = parse_quantity(p.get("PackageSize"))
+                if (
+                    unit is not None and unit.dimension == "count" and pack is not None
+                    and pack.dimension == "count" and pack.amount > 1 and abs(unit.price - price) < 0.005
+                ):
+                    unit = unit_price_for(price, pack)
                 special_text = None
                 centre = p.get("CentreTag") or {}
                 if centre.get("TagContentText"):
