@@ -122,9 +122,7 @@ register it in `stores/__init__.py`, and add a parser test with a saved response
   Its barcodes use the GS1 internal-use range (starting with 2), so they never collide with real
   products. Price history for sample items is simulated.
 
-## Ideas for next steps
+## Roadmap
 
-- Scan barcodes with the phone camera (`BarcodeDetector` API) in the web UI
-- Shopping-list mode: the cheapest store for a whole basket, or the cheapest split across two stores
-- Scheduled price checks and email or push alerts when an item drops below a target price
-- Deploy with Docker and a scheduled worker that builds price history daily
+Planned work is tracked in [TODO.md](TODO.md): Costco and Chemist Warehouse support, dark mode,
+daily automatic price checks, price-drop alerts and more.
