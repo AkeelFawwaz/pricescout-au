@@ -1,0 +1,98 @@
+"""Data shapes shared by the scrapers, the service layer and the API."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Dimension = Literal["mass", "volume", "count"]
+Mode = Literal["auto", "live", "sample"]
+
+
+class DataSource(str, Enum):
+    LIVE = "live"
+    SAMPLE = "sample"
+
+
+class UnitPrice(BaseModel):
+    """Price normalised to a standard quantity so different pack sizes compare fairly."""
+
+    price: float
+    per: str  # "100g", "1L" or "each"
+    dimension: Dimension
+
+
+class Offer(BaseModel):
+    """One product listing at one store."""
+
+    store: str
+    store_product_id: str
+    name: str
+    brand: str | None = None
+    size: str | None = None
+    price: float
+    was_price: float | None = None
+    on_special: bool = False
+    special_text: str | None = None
+    unit_price: UnitPrice | None = None
+    barcode: str | None = None
+    url: str | None = None
+    image_url: str | None = None
+    in_stock: bool = True
+    source: DataSource = DataSource.LIVE
+    fetched_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # Filled in by the service layer
+    relevance: float = 0.0
+    rank: int = 0
+    matched_by: Literal["barcode", "name"] | None = None
+
+
+class StoreInfo(BaseModel):
+    key: str
+    name: str
+    homepage: str
+    notes: str | None = None
+
+
+class StoreStatus(BaseModel):
+    store: str
+    name: str
+    status: Literal["ok", "fallback", "error"]
+    source: DataSource | None = None
+    count: int = 0
+    elapsed_ms: int = 0
+    error: str | None = None
+
+
+class ProductGroup(BaseModel):
+    """The same product found at two or more stores."""
+
+    name: str
+    size: str | None = None
+    offers: list[Offer]
+    cheapest_store: str
+    saving: float  # dearest price minus cheapest price
+
+
+class SearchResponse(BaseModel):
+    query: str
+    mode: Mode
+    barcode: str | None = None
+    barcode_product: str | None = None
+    stores: list[StoreStatus]
+    offers: list[Offer]
+    compare_per: str | None = None
+    best_value: Offer | None = None
+    cheapest: Offer | None = None
+    store_best: list[Offer] = []
+    groups: list[ProductGroup] = []
+    message: str | None = None
+
+
+class PricePoint(BaseModel):
+    observed_at: datetime
+    price: float
+    on_special: bool = False
