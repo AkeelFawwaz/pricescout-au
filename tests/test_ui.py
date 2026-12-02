@@ -1,0 +1,165 @@
+"""End-to-end UI tests in a headless browser (Sample mode, so no store is contacted).
+
+Needs:  pip install playwright && python -m playwright install chromium
+Skipped automatically when Playwright isn't installed. Set UI_SCREENSHOTS=<dir> to save screenshots.
+"""
+
+import os
+import socket
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+playwright_api = pytest.importorskip("playwright.sync_api")
+import uvicorn  # noqa: E402
+
+SHOTS = os.getenv("UI_SCREENSHOTS")
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def base_url(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("PRICESCOUT_DB", str(tmp_path_factory.mktemp("db") / "ui.sqlite3"))
+        from pricescout.main import app
+
+        port = _free_port()
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + 15
+        while not server.started:
+            if time.monotonic() > deadline:
+                pytest.fail("test server did not start")
+            time.sleep(0.05)
+        yield f"http://127.0.0.1:{port}"
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with playwright_api.sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture()
+def page(browser, base_url):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    pg = context.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+    # Product images come from store CDNs; block them so tests stay offline.
+    pg.route("**/*", lambda route: route.abort() if not route.request.url.startswith(base_url) else route.continue_())
+    pg.goto(base_url)
+    pg.wait_for_selector("#store-toggles input")
+    yield pg
+    assert errors == [], f"browser errors: {errors}"
+    context.close()
+
+
+def shot(page, name):
+    if SHOTS:
+        Path(SHOTS).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(SHOTS) / f"{name}.png"), full_page=True)
+
+
+def search(page, text):
+    page.check('input[name="mode"][value="sample"]', force=True)
+    page.fill("#q", text)
+    page.click("#go")
+    page.wait_for_selector("#results:not([hidden])")
+
+
+def test_page_loads_with_store_toggles(page):
+    assert page.locator("#store-toggles input").count() == 4
+    shot(page, "01-home")
+
+
+def test_search_shows_best_value_groups_and_results(page):
+    search(page, "vegemite 380g")
+    assert "Amazon AU" in page.inner_text(".card.best")
+    assert page.locator("#store-status .chip").count() == 4
+    assert page.is_visible("#groups-section")
+    assert "Save $0.40 at Amazon AU" in page.inner_text("#groups")
+    assert page.locator(".offer").count() == 3
+    assert page.locator(".offer.is-best").count() == 1
+    assert page.locator(".tag.sample").count() >= 3
+    shot(page, "02-search")
+
+
+def test_sort_by_shelf_price(page):
+    search(page, "full cream milk")
+    page.select_option("#sort", "price")
+    prices = [float(t.strip("$")) for t in page.locator(".offer .price").all_inner_texts()]
+    assert prices == sorted(prices)
+
+
+def test_store_filter(page):
+    page.uncheck('input[name="store"][value="amazon"]', force=True)
+    page.uncheck('input[name="store"][value="aldi"]', force=True)
+    search(page, "toilet paper")
+    names = page.locator("#store-status .chip strong").all_inner_texts()
+    assert names == ["Woolworths", "Coles"]
+
+
+def test_barcode_example_flags_exact_matches(page):
+    page.check('input[name="mode"][value="sample"]', force=True)
+    page.click('.examples button[data-q="2000000000062"]')
+    page.wait_for_selector("#results:not([hidden])")
+    assert "Barcode 2000000000062" in page.inner_text("#message")
+    assert page.locator(".tag.barcode").count() == 2
+    shot(page, "03-barcode")
+
+
+def test_price_history_chart_toggles(page):
+    search(page, "moccona coffee")
+    page.locator(".offer .history-btn").first.click()
+    page.wait_for_selector(".history svg path")
+    assert "Lowest" in page.inner_text(".history")
+    shot(page, "04-history")
+    page.locator(".offer .history-btn").first.click()
+    assert page.locator(".history").count() == 0
+
+
+def test_no_results_message(page):
+    search(page, "zzqxv plorb")
+    assert "No matching products" in page.inner_text("#message")
+    assert page.is_hidden("#all-section")
+
+
+def test_markup_in_query_is_not_executed(page):
+    search(page, '<img src=x onerror="window.pwned=1">')
+    assert page.evaluate("window.pwned") is None
+    assert page.locator("img[src=x]").count() == 0
+
+
+def test_search_is_restored_from_url(page, base_url):
+    page.goto(f"{base_url}/?q=weet-bix&mode=sample")
+    page.wait_for_selector(".offer")
+    assert page.input_value("#q") == "weet-bix"
+    assert page.is_checked('input[name="mode"][value="sample"]')
+
+
+def test_mobile_layout(browser, base_url):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+    pg = context.new_page()
+    pg.route("**/*", lambda route: route.abort() if not route.request.url.startswith(base_url) else route.continue_())
+    pg.goto(f"{base_url}/?q=coca-cola&mode=sample")
+    pg.wait_for_selector(".offer")
+    overflow = pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+    assert overflow <= 0, f"page scrolls sideways by {overflow}px on mobile"
+    form, button = pg.locator("#search-form").bounding_box(), pg.locator("#go").bounding_box()
+    assert button["x"] + button["width"] <= form["x"] + form["width"], "Compare button sticks out of the search card"
+    shot(pg, "05-mobile")
+    context.close()

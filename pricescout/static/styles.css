@@ -31,7 +31,7 @@ button { font: inherit; cursor: pointer; }
 
 .search { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
 .search-row { display: flex; gap: 8px; }
-.search-row input { flex: 1; font: inherit; font-size: 1.05rem; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.search-row input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
 .search-row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .search-row button { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 0 22px; font-weight: 600; }
 .search-row button:disabled { opacity: .6; cursor: wait; }
