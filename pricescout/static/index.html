@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PriceScout AU: find the cheapest groceries</title>
   <script>
-    // Pick the theme before first paint so dark mode never flashes white.
+    // Pick the theme before first paint so dark mode never flashes white:
+    // the user's saved choice if they've flipped the switch, otherwise the system setting.
     (function () {
-      var pref = "system";
-      try { pref = localStorage.getItem("pricescout-theme") || "system"; } catch (e) {}
-      var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var saved = null;
+      try { saved = localStorage.getItem("pricescout-theme"); } catch (e) {}
+      var dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document.documentElement.dataset.themePref = pref;
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
@@ -23,7 +23,10 @@
         <h1 class="logo">Price<span>Scout</span> <small>AU</small></h1>
         <p class="tagline">Compare grocery prices across Woolworths, Coles, Aldi and Amazon, by name or barcode.</p>
       </div>
-      <button type="button" id="theme-toggle" class="theme-toggle" title="Change colour theme">Theme</button>
+      <button type="button" id="theme-toggle" class="theme-switch" role="switch" aria-checked="false">
+        <span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-thumb"></span></span>
+        <span class="theme-switch-label">Dark mode</span>
+      </button>
     </div>
   </header>
 

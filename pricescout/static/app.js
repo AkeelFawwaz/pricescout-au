@@ -249,33 +249,33 @@ function sparkline(points, min, max) {
 }
 
 // ---- theme ---------------------------------------------------------------
-// The <head> script already applied the saved theme; this handles the toggle
-// and follows the operating system while the preference is "system".
-const THEMES = ["system", "light", "dark"];
-const THEME_LABELS = { system: "◐ System", light: "☀ Light", dark: "☾ Dark" };
+// The <head> script already applied the theme. One switch flips between light and dark;
+// until it's used, the page follows the operating system's setting.
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-function applyTheme(pref) {
-  const root = document.documentElement;
-  root.dataset.themePref = pref;
-  root.dataset.theme = pref === "dark" || (pref === "system" && darkQuery.matches) ? "dark" : "light";
-  const btn = $("#theme-toggle");
-  btn.textContent = THEME_LABELS[pref];
-  btn.setAttribute("aria-label", `Colour theme: ${pref}${pref === "system" ? ` (${root.dataset.theme})` : ""}. Click to change.`);
+function savedTheme() {
+  try {
+    const value = localStorage.getItem("pricescout-theme");
+    return value === "light" || value === "dark" ? value : null;
+  } catch (e) {
+    return null;
+  }
 }
 
-function cycleTheme() {
-  const current = document.documentElement.dataset.themePref || "system";
-  const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("#theme-toggle").setAttribute("aria-checked", theme === "dark" ? "true" : "false");
+}
+
+$("#theme-toggle").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   try { localStorage.setItem("pricescout-theme", next); } catch (e) { /* private mode: not remembered */ }
   applyTheme(next);
-}
-
-$("#theme-toggle").addEventListener("click", cycleTheme);
-darkQuery.addEventListener("change", () => {
-  if ((document.documentElement.dataset.themePref || "system") === "system") applyTheme("system");
 });
-applyTheme(document.documentElement.dataset.themePref || "system");
+darkQuery.addEventListener("change", (e) => {
+  if (!savedTheme()) applyTheme(e.matches ? "dark" : "light");
+});
+applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
 // ---- watchlist -----------------------------------------------------------
 // Tracked searches are checked with live prices by the daily job (python -m pricescout.track).

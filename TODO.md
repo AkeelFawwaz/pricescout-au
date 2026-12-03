@@ -18,7 +18,7 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 
 ### Dark mode ✅
 - [x] Follow the system setting by default (`prefers-color-scheme: dark`)
-- [x] Add a light / dark / system toggle in the header, remembered in `localStorage`
+- [x] Add a dark mode switch in the header, remembered in `localStorage` (until it is used, the page follows the system setting)
 - [x] Use a dark palette through the existing CSS variables in `static/styles.css`, and check the contrast of the special, sample and best-value tags
 - [x] Make the price history chart readable on a dark background
 - [x] UI test: the page renders in dark mode with no hard-coded light colours left
