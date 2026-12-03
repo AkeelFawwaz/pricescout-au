@@ -39,16 +39,21 @@ _MULTI = re.compile(rf"(\d+)\s*(?:pack|pk)?\s*x\s*{_NUM}\s*({_UNIT_ALT})\b", re.
 _MULTI_REV = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\s*x\s*(\d+)\b", re.I)
 _SINGLE = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\b", re.I)
 _PACK_OF = re.compile(r"\b(?:pack|case|box|set)\s+of\s+(\d+)\b", re.I)
-_COUNT = re.compile(
-    r"(\d+)\s*(?:pack|pk|ea|each|count|ct|eggs?|rolls?|capsules?|pods?|tablets?|bags?|pieces?|pcs)\b",
-    re.I,
+_COUNT_WORDS = (
+    r"(?:pack|pk|ea|each|count|ct|eggs?|rolls?|capsules?|pods?|tablets?|bags?|pieces?|pcs"
+    r"|nappies|nappy|pants|wipes|gummies|sachets?)"
 )
+_COUNT = re.compile(rf"(\d+)\s*{_COUNT_WORDS}\b", re.I)
+_MULTI_COUNT = re.compile(rf"(\d+)\s*x\s*(\d+)\s*{_COUNT_WORDS}\b", re.I)  # "12 x 80 Wipes"
 # Toilet paper, tissues and paper towel are priced per 100 sheets, not per item.
 _SHEETS = re.compile(r"(\d+)\s*(?:sheets?|sht)\b", re.I)
+_MULTI_SHEETS = re.compile(r"(\d+)\s*x\s*(\d+)\s*(?:sheets?|sht)\b", re.I)  # "12 x 120 Sheets"
 _DOZEN = re.compile(r"\b(?:(\d+)\s*)?dozen\b", re.I)
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 # "Up to 5kg" or "4-8kg" on nappies and the like is a weight rating, not the pack size.
 _NOT_PACK_SIZE = re.compile(r"(?:up\s*to|upto|\d\s*[-–]|[<>])\s*$", re.I)
+# "Size 2 Nappies" is a nappy size, not a count of two.
+_SIZE_RATING = re.compile(r"\bsize\s*$", re.I)
 
 # Standard comparison unit per dimension: (base-unit amount, label)
 STANDARD_UNITS: dict[Dimension, tuple[float, str]] = {
@@ -82,6 +87,8 @@ def parse_quantity(text: str | None) -> Quantity | None:
         return None
     text = _THOUSANDS.sub("", text.replace("×", "x"))  # "5,760 sheets" -> "5760 sheets"
 
+    if m := _MULTI_SHEETS.search(text):
+        return Quantity(int(m.group(1)) * int(m.group(2)), "sheets")
     if m := _SHEETS.search(text):
         return Quantity(int(m.group(1)), "sheets")
     if m := _MULTI.search(text):
@@ -98,7 +105,10 @@ def parse_quantity(text: str | None) -> Quantity | None:
     if m := single:
         amount, dim = _measure(m.group(1), m.group(2))
         return Quantity(amount * multiplier, dim)
-    if m := _COUNT.search(text):
+    if m := _MULTI_COUNT.search(text):
+        return Quantity(int(m.group(1)) * int(m.group(2)) * multiplier, "count")
+    count = next((m for m in _COUNT.finditer(text) if not _SIZE_RATING.search(text[: m.start()])), None)
+    if m := count:
         return Quantity(int(m.group(1)) * multiplier, "count")
     if m := _DOZEN.search(text):
         return Quantity((int(m.group(1)) if m.group(1) else 1) * 12 * multiplier, "count")
