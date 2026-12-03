@@ -16,12 +16,12 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
   - New size formats to parse: tablets and capsules (`100 tablets`), `mL` liquids, multi-packs.
   - Decide whether it should be searched for every query or only when a "health & beauty" toggle is on, so grocery searches don't fill up with pharmacy results.
 
-### Dark mode
-- [ ] Follow the system setting by default (`prefers-color-scheme: dark`)
-- [ ] Add a light / dark / system toggle in the header, remembered in `localStorage`
-- [ ] Use a dark palette through the existing CSS variables in `static/styles.css`, and check the contrast of the special, sample and best-value tags
-- [ ] Make the price history chart readable on a dark background
-- [ ] UI test: the page renders in dark mode with no hard-coded light colours left
+### Dark mode ✅
+- [x] Follow the system setting by default (`prefers-color-scheme: dark`)
+- [x] Add a light / dark / system toggle in the header, remembered in `localStorage`
+- [x] Use a dark palette through the existing CSS variables in `static/styles.css`, and check the contrast of the special, sample and best-value tags
+- [x] Make the price history chart readable on a dark background
+- [x] UI test: the page renders in dark mode with no hard-coded light colours left
 
 ### Daily automatic price check
 - [ ] **Watchlist**: save searches or specific products to track (new SQLite table plus "Track this" buttons in the UI)

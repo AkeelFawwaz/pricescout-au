@@ -151,6 +151,74 @@ def test_search_is_restored_from_url(page, base_url):
     assert page.is_checked('input[name="mode"][value="sample"]')
 
 
+def _themed_page(browser, base_url, scheme):
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme=scheme)
+    pg = context.new_page()
+    errors: list[str] = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.route("**/*", lambda route: route.abort() if not route.request.url.startswith(base_url) else route.continue_())
+    pg.goto(base_url)
+    pg.wait_for_selector("#store-toggles input")
+    return context, pg, errors
+
+
+def _theme(pg):
+    return pg.evaluate("[document.documentElement.dataset.theme, document.documentElement.dataset.themePref]")
+
+
+def _background(pg):
+    return pg.evaluate("getComputedStyle(document.body).backgroundColor")
+
+
+def test_follows_system_dark_mode(browser, base_url):
+    context, pg, errors = _themed_page(browser, base_url, "dark")
+    assert _theme(pg) == ["dark", "system"]
+    assert _background(pg) == "rgb(14, 18, 23)"
+    pg.check('input[name="mode"][value="sample"]', force=True)
+    pg.fill("#q", "moccona coffee")
+    pg.click("#go")
+    pg.wait_for_selector(".offer")
+    pg.locator(".offer .history-btn").first.click()
+    pg.wait_for_selector(".history svg path")
+    shot(pg, "06-dark")
+    assert errors == []
+    context.close()
+
+
+def test_system_theme_tracks_os_changes(browser, base_url):
+    context, pg, errors = _themed_page(browser, base_url, "light")
+    assert _theme(pg) == ["light", "system"]
+    pg.emulate_media(color_scheme="dark")
+    pg.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    assert errors == []
+    context.close()
+
+
+def test_theme_toggle_cycles_and_is_remembered(browser, base_url):
+    context, pg, errors = _themed_page(browser, base_url, "light")
+    toggle = pg.locator("#theme-toggle")
+    assert toggle.inner_text() == "◐ System"
+
+    toggle.click()
+    assert _theme(pg) == ["light", "light"] and toggle.inner_text() == "☀ Light"
+    toggle.click()
+    assert _theme(pg) == ["dark", "dark"] and toggle.inner_text() == "☾ Dark"
+    # the body colours fade over 0.2s
+    pg.wait_for_function("getComputedStyle(document.body).backgroundColor === 'rgb(14, 18, 23)'")
+
+    pg.reload()
+    pg.wait_for_selector("#store-toggles input")
+    assert _theme(pg) == ["dark", "dark"], "choice should survive a reload"
+
+    pg.emulate_media(color_scheme="light")  # an explicit choice ignores the OS setting
+    assert _theme(pg) == ["dark", "dark"]
+
+    toggle.click()
+    assert _theme(pg) == ["light", "system"] and toggle.inner_text() == "◐ System"
+    assert errors == []
+    context.close()
+
+
 def test_mobile_layout(browser, base_url):
     context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
     pg = context.new_page()

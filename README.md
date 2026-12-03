@@ -24,6 +24,8 @@ end (no build step) and SQLite for price history.
   lowest, highest and average prices.
 - **Live, Sample or Auto mode.** Auto uses live prices and falls back to the bundled sample
   dataset for any store that fails, so the demo always works.
+- **Dark mode.** Follows your system setting, or choose light or dark from the header. Every
+  colour pairing is checked against the WCAG contrast minimum by the tests.
 - **Polite scraping.** Results are cached (15 min), requests to each store are spaced apart,
   and the app tells you when a store blocks it instead of failing silently.
 
@@ -45,7 +47,7 @@ python -m playwright install chromium   # once, for the browser UI tests
 pytest --cov=pricescout
 ```
 
-About 100 tests, 95% coverage, and nothing touches the real store sites:
+About 130 tests, 95% coverage, and nothing touches the real store sites:
 
 | File | Covers |
 |---|---|
@@ -55,7 +57,8 @@ About 100 tests, 95% coverage, and nothing touches the real store sites:
 | `test_http.py` | Rate limiting, block detection, Woolworths session retry, barcode lookup (mocked HTTP) |
 | `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording |
 | `test_api.py` | Endpoints and input validation |
-| `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, markup injection, mobile layout |
+| `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
+| `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, markup injection, mobile layout |
 
 `test_ui.py` is skipped if Playwright isn't installed. Set `UI_SCREENSHOTS=<folder>` to save screenshots.
 
