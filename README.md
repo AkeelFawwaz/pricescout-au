@@ -20,6 +20,8 @@ end (no build step) and SQLite for price history.
   matches are exact. The other stores are matched by name and size.
 - **Same-product matching.** The same item at different stores is grouped together, with the
   saving shown. House brands are kept apart, so Coles milk is not treated as Woolworths milk.
+- **Daily price checks.** Track a search and a scheduled job checks it with live prices every day,
+  retrying stores that blocked it, and shows whether the best price went up or down.
 - **Price history.** Every live price seen is stored in SQLite and shown as a chart, with
   lowest, highest and average prices.
 - **Live, Sample or Auto mode.** Auto uses live prices and falls back to the bundled sample
@@ -40,6 +42,30 @@ uvicorn pricescout.main:app --reload
 
 Open http://127.0.0.1:8000. The interactive API docs are at http://127.0.0.1:8000/docs.
 
+### Daily price check
+
+Click **☆ Track daily** on any search to add it to your watchlist. The tracked searches are then
+checked with live prices by a small job, which records every price to history and shows the
+latest best price (and whether it went up or down) in the **Tracked searches** panel.
+
+```powershell
+python -m pricescout.track                # check everything now; retry blocked stores once after 15 min
+python -m pricescout.track --retries 0    # no retry
+python -m pricescout.track --only 3       # one tracked search (ids come from /api/watchlist)
+```
+
+To run it automatically every day, register a Windows scheduled task (no admin rights needed):
+
+```powershell
+.\scripts\register_daily_task.ps1              # every day at 7:00 am
+.\scripts\register_daily_task.ps1 -Time 18:30  # or pick a time
+.\scripts\register_daily_task.ps1 -Remove      # stop it
+```
+
+If the PC is off or asleep at that time, the task runs as soon as it's back on. Output goes to
+`logs\track.log`. The exit code is 1 only when every store failed, so a failed run shows up in
+Task Scheduler's "Last Run Result".
+
 ### Tests
 
 ```powershell
@@ -47,7 +73,7 @@ python -m playwright install chromium   # once, for the browser UI tests
 pytest --cov=pricescout
 ```
 
-About 130 tests, 95% coverage, and nothing touches the real store sites:
+About 150 tests, 95% coverage, and nothing touches the real store sites:
 
 | File | Covers |
 |---|---|
@@ -58,7 +84,8 @@ About 130 tests, 95% coverage, and nothing touches the real store sites:
 | `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording |
 | `test_api.py` | Endpoints and input validation |
 | `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
-| `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, markup injection, mobile layout |
+| `test_watchlist.py` | Tracked searches, the daily job (retrying blocked stores, price moves) and its command line |
+| `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, tracking, markup injection, mobile layout |
 
 `test_ui.py` is skipped if Playwright isn't installed. Set `UI_SCREENSHOTS=<folder>` to save screenshots.
 
@@ -80,6 +107,9 @@ About 130 tests, 95% coverage, and nothing touches the real store sites:
 | `GET /api/barcode/{code}?mode=auto` | Compare prices for a barcode |
 | `GET /api/history/{store}/{product_id}?source=live` | Price history for one listing |
 | `GET /api/stores` | Configured stores |
+| `GET/POST /api/watchlist`, `DELETE /api/watchlist/{id}` | Tracked searches |
+| `POST /api/watchlist/{id}/check` | Check one tracked search now (live) |
+| `GET /api/watchlist/{id}/history` | Every check of a tracked search |
 
 ## How it works
 

@@ -23,14 +23,14 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 - [x] Make the price history chart readable on a dark background
 - [x] UI test: the page renders in dark mode with no hard-coded light colours left
 
-### Daily automatic price check
-- [ ] **Watchlist**: save searches or specific products to track (new SQLite table plus "Track this" buttons in the UI)
-- [ ] **CLI job** `python -m pricescout.track` that runs every watchlist search once, records prices to history, and exits
+### Daily automatic price check ✅
+- [x] **Watchlist**: save searches or specific products to track (new SQLite table plus "Track this" buttons in the UI)
+- [x] **CLI job** `python -m pricescout.track` that runs every watchlist search once, records prices to history, and exits
   - Space requests out, and retry later in the day if a store blocks the app
   - Log a short summary (stores ok or blocked, prices recorded)
-- [ ] **Scheduling**: Windows Task Scheduler running the CLI once a day (document the setup in the README)
+- [x] **Scheduling**: Windows Task Scheduler running the CLI once a day (document the setup in the README)
   - GitHub Actions cron is not a good fit: stores tend to block cloud IPs, and the database would need to live somewhere
-- [ ] Show "last checked" times and a price-change summary (cheaper or dearer since yesterday) in the UI
+- [x] Show "last checked" times and a price-change summary (cheaper or dearer since yesterday) in the UI
 
 ## Later
 

@@ -9,11 +9,12 @@ import time
 import httpx
 
 from .barcode import BarcodeProduct, lookup_barcode
+from .config import Settings
 from .history import PriceHistory
 from .matching import dominant_dimension, gtin_key, group_offers, normalise, relevance
 from .models import DataSource, Mode, Offer, PricePoint, SearchResponse, StoreInfo, StoreStatus
 from .sample import SampleCatalog
-from .stores import StoreAdapter, StoreBlockedError, StorePageFormatError
+from .stores import ALL_STORES, StoreAdapter, StoreBlockedError, StorePageFormatError
 
 log = logging.getLogger(__name__)
 
@@ -109,9 +110,9 @@ class PriceService:
         top = max((o.relevance for o in offers), default=0.0)
         floor = max(self._min_relevance, top - self.RELEVANCE_WINDOW)
         relevant = [o for o in offers if o.relevance >= floor]
-        return self._summarise(query, mode, statuses, relevant)
+        return self.summarise(query, mode, statuses, relevant)
 
-    def _summarise(self, query: str, mode: Mode, statuses: list[StoreStatus], offers: list[Offer]) -> SearchResponse:
+    def summarise(self, query: str, mode: Mode, statuses: list[StoreStatus], offers: list[Offer]) -> SearchResponse:
         dimension = dominant_dimension(offers)
         comparable = [o for o in offers if o.in_stock and o.unit_price and o.unit_price.dimension == dimension]
         best_value = min(comparable, key=lambda o: o.unit_price.price, default=None)  # type: ignore[union-attr]
@@ -182,3 +183,18 @@ class PriceService:
     async def aclose(self) -> None:
         await asyncio.gather(*(a.aclose() for a in self.adapters.values()))
         self.history.close()
+
+
+def build_service(settings: Settings) -> PriceService:
+    """Create the service with the stores and settings configured for this run."""
+    adapters = {
+        key: ALL_STORES[key](timeout=settings.request_timeout, min_interval=settings.min_interval)
+        for key in settings.stores
+        if key in ALL_STORES
+    }
+    return PriceService(
+        adapters=adapters,
+        catalog=SampleCatalog(),
+        history=PriceHistory(settings.db_path),
+        cache_ttl=settings.cache_ttl,
+    )

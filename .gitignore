@@ -7,3 +7,4 @@ htmlcov/
 *.sqlite3
 .env
 .claude/settings.local.json
+logs/

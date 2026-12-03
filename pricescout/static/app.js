@@ -6,6 +6,8 @@ const money = (n) => (n == null ? "" : `$${n.toFixed(2)}`);
 const unitText = (u) => (u ? `$${u.price.toFixed(u.price < 1 ? 3 : 2)} / ${u.per}` : "");
 let stores = {};      // key -> StoreInfo
 let lastResponse = null;
+let currentSearch = null; // {query, kind, stores} of the search on screen
+let watches = [];         // tracked searches from /api/watchlist
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -59,7 +61,9 @@ async function runSearch(query) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail?.[0]?.msg || data.detail || res.statusText);
     lastResponse = data;
+    currentSearch = { query: isBarcode ? digits : query, kind: isBarcode ? "barcode" : "search", stores: chosen.length < Object.keys(stores).length ? chosen : null };
     render(data);
+    updateTrackButton();
     history.replaceState(null, "", `?q=${encodeURIComponent(query)}&mode=${mode}`);
   } catch (err) {
     lastResponse = null;
@@ -273,6 +277,109 @@ darkQuery.addEventListener("change", () => {
 });
 applyTheme(document.documentElement.dataset.themePref || "system");
 
+// ---- watchlist -----------------------------------------------------------
+// Tracked searches are checked with live prices by the daily job (python -m pricescout.track).
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9.]+/g, " ").trim();
+const sameStores = (a, b) => (a ?? []).slice().sort().join() === (b ?? []).slice().sort().join();
+
+function findWatch(search) {
+  return search && watches.find((w) => w.kind === search.kind && norm(w.query) === norm(search.query) && sameStores(w.stores, search.stores));
+}
+
+function updateTrackButton() {
+  const btn = $("#track-btn");
+  const tracked = findWatch(currentSearch);
+  btn.textContent = tracked ? "★ Tracking daily" : "☆ Track daily";
+  btn.classList.toggle("is-tracking", Boolean(tracked));
+  btn.setAttribute("aria-pressed", tracked ? "true" : "false");
+}
+
+async function loadWatchlist() {
+  watches = await fetch("/api/watchlist").then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  renderWatchlist();
+  updateTrackButton();
+}
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(typeof data.detail === "string" ? data.detail : res.statusText);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+async function toggleTrack() {
+  if (!currentSearch) return;
+  const existing = findWatch(currentSearch);
+  try {
+    if (existing) await api("DELETE", `/api/watchlist/${existing.id}`);
+    else await api("POST", "/api/watchlist", currentSearch);
+  } catch (err) {
+    alert(`Could not update tracked searches: ${err.message}`);
+  }
+  await loadWatchlist();
+}
+
+const shortDate = (iso) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const dayMonth = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+function watchSummary(w) {
+  const r = w.latest;
+  if (!r) return [h("span", { class: "muted" }, "Not checked yet. It runs with the daily check, or use Check now.")];
+  const parts = [];
+  if (r.best_store && r.unit_price != null) {
+    parts.push(h("span", {}, "Best ", h("strong", {}, storeName(r.best_store)), ` $${r.unit_price.toFixed(2)} / ${r.per}`));
+    if (w.change != null) {
+      if (Math.abs(w.change) < 0.005) parts.push(h("span", { class: "tag" }, "no change"));
+      else parts.push(h("span", { class: `tag ${w.change < 0 ? "barcode" : "special"}` },
+        `${w.change < 0 ? "▼" : "▲"} $${Math.abs(w.change).toFixed(2)} since ${dayMonth(w.previous.checked_at)}`));
+    }
+  } else {
+    parts.push(h("span", { class: "muted" }, "No comparable prices found"));
+  }
+  if (r.stores_failed.length) parts.push(h("span", { class: "tag oos" }, `failed: ${r.stores_failed.map(storeName).join(", ")}`));
+  parts.push(h("span", { class: "muted" }, `checked ${shortDate(r.checked_at)}`));
+  return parts;
+}
+
+function renderWatchlist() {
+  $("#watchlist-section").hidden = watches.length === 0;
+  $("#watchlist").replaceChildren(...watches.map((w) => {
+    const checkBtn = h("button", {
+      type: "button", class: "link-btn check-btn",
+      onclick: async () => {
+        checkBtn.disabled = true;
+        checkBtn.textContent = "Checking…";
+        try { await api("POST", `/api/watchlist/${w.id}/check`); } catch (err) { alert(`Check failed: ${err.message}`); }
+        await loadWatchlist();
+      },
+    }, "Check now");
+    const removeBtn = h("button", {
+      type: "button", class: "link-btn danger remove-btn",
+      onclick: async () => {
+        await api("DELETE", `/api/watchlist/${w.id}`).catch(() => {});
+        await loadWatchlist();
+      },
+    }, "Remove");
+    return h("li", { class: "watch", "data-watch-id": w.id },
+      h("div", { class: "watch-main" },
+        h("button", {
+          type: "button", class: "watch-query", title: "Search this now",
+          onclick: () => { $("#q").value = w.query; runSearch(w.query); },
+        }, w.kind === "barcode" ? `Barcode ${w.query}` : w.query),
+        w.stores ? h("span", { class: "muted" }, ` · ${w.stores.map(storeName).join(", ")}`) : null,
+        h("div", { class: "meta" }, watchSummary(w))),
+      h("div", { class: "watch-actions" }, checkBtn, removeBtn));
+  }));
+}
+
+$("#track-btn").addEventListener("click", toggleTrack);
+
 // ---- wiring --------------------------------------------------------------
 $("#search-form").addEventListener("submit", (e) => { e.preventDefault(); runSearch($("#q").value); });
 $("#sort").addEventListener("change", renderOffers);
@@ -280,6 +387,7 @@ document.querySelectorAll(".examples button").forEach((b) =>
   b.addEventListener("click", () => { $("#q").value = b.dataset.q; runSearch(b.dataset.q); }));
 
 loadStores().then(() => {
+  loadWatchlist();
   const params = new URLSearchParams(location.search);
   const mode = params.get("mode");
   if (mode) document.querySelector(`input[name="mode"][value="${CSS.escape(mode)}"]`)?.click();

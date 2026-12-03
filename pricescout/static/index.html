@@ -52,8 +52,16 @@
       </div>
     </form>
 
+    <section id="watchlist-section" class="watchlist-section" hidden>
+      <h2>Tracked searches <span class="muted">· checked daily with live prices</span></h2>
+      <ul id="watchlist" class="watchlist"></ul>
+    </section>
+
     <section id="results" hidden>
-      <div id="store-status" class="store-status"></div>
+      <div class="results-head">
+        <div id="store-status" class="store-status"></div>
+        <button type="button" id="track-btn" class="track-btn" title="Check this search with live prices once a day">☆ Track daily</button>
+      </div>
       <p id="message" class="message" hidden></p>
       <div id="summary" class="summary"></div>
       <section id="groups-section" hidden>
