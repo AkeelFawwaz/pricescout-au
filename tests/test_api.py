@@ -87,3 +87,82 @@ def test_ui_is_served(client):
     r = client.get("/")
     assert r.status_code == 200 and "PriceScout" in r.text
     assert client.get("/app.js").status_code == 200
+
+
+# ---- watchlist -----------------------------------------------------------
+
+@pytest.fixture()
+def clean_watchlist(client):
+    wl = client.app.state.watchlist
+    for w in wl.list():
+        wl.remove(w.id)
+    yield wl
+
+
+def test_watchlist_add_list_remove(client, clean_watchlist):
+    r = client.post("/api/watchlist", json={"query": "full cream milk 2L"})
+    assert r.status_code == 201
+    watch = r.json()
+    assert watch["query"] == "full cream milk 2L" and watch["kind"] == "search" and watch["latest"] is None
+
+    again = client.post("/api/watchlist", json={"query": "Full Cream Milk 2L"}).json()
+    assert again["id"] == watch["id"]
+    assert [w["id"] for w in client.get("/api/watchlist").json()] == [watch["id"]]
+
+    assert client.delete(f"/api/watchlist/{watch['id']}").status_code == 204
+    assert client.delete(f"/api/watchlist/{watch['id']}").status_code == 404
+    assert client.get("/api/watchlist").json() == []
+
+
+def test_watchlist_all_stores_saved_as_all(client, clean_watchlist):
+    every = client.post("/api/watchlist", json={"query": "milk", "stores": ["amazon", "aldi", "coles", "woolworths"]}).json()
+    assert every["stores"] is None
+    some = client.post("/api/watchlist", json={"query": "milk", "stores": ["Coles", "aldi"]}).json()
+    assert some["stores"] == ["coles", "aldi"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"query": "m"},
+        {"query": "milk", "kind": "recipe"},
+        {"query": "milk", "stores": ["bunnings"]},
+        {"query": "not a barcode", "kind": "barcode"},
+    ],
+)
+def test_watchlist_rejects_bad_input(client, clean_watchlist, body):
+    assert client.post("/api/watchlist", json=body).status_code == 422
+
+
+def test_watchlist_barcode_is_cleaned(client, clean_watchlist):
+    w = client.post("/api/watchlist", json={"query": "9310 0720 00282", "kind": "barcode"}).json()
+    assert w["query"] == "9310072000282"
+
+
+def test_watchlist_unknown_id(client, clean_watchlist):
+    assert client.post("/api/watchlist/999/check").status_code == 404
+    assert client.get("/api/watchlist/999/history").status_code == 404
+
+
+def test_check_now_records_a_result(client, clean_watchlist, monkeypatch):
+    from pricescout.models import Offer
+    from pricescout.stores import StoreAdapter
+    from pricescout.units import parse_quantity, unit_price_for
+
+    class FakeStore(StoreAdapter):
+        key, name, homepage = "woolworths", "Woolworths", "https://example.invalid/"
+
+        async def search(self, query, limit=10):
+            return [Offer(store="woolworths", store_product_id="1", name="Woolworths Full Cream Milk 2L",
+                          brand="Woolworths", size="2L", price=3.40,
+                          unit_price=unit_price_for(3.40, parse_quantity("2L")))]
+
+    service = client.app.state.service
+    monkeypatch.setattr(service, "adapters", {"woolworths": FakeStore(min_interval=0)})
+    w = client.post("/api/watchlist", json={"query": "full cream milk"}).json()
+
+    checked = client.post(f"/api/watchlist/{w['id']}/check").json()
+    assert checked["latest"]["best_store"] == "woolworths"
+    assert checked["latest"]["unit_price"] == 1.7 and checked["latest"]["per"] == "1L"
+    history = client.get(f"/api/watchlist/{w['id']}/history").json()
+    assert len(history) == 1

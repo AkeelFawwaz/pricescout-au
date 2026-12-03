@@ -94,7 +94,20 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .examples button { background: none; border: 1px dashed var(--border); border-radius: 999px; padding: 2px 10px; color: var(--text); }
 .examples button:hover { border-color: var(--accent); color: var(--accent); }
 
-.store-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 4px; }
+.results-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 20px 0 4px; }
+.store-status { display: flex; flex-wrap: wrap; gap: 8px; }
+.track-btn { white-space: nowrap; background: var(--surface); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-size: .85rem; font-weight: 600; }
+.track-btn.is-tracking { background: var(--accent-soft); }
+.watchlist-section h2 { margin-top: 24px; }
+.watchlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.watch { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.watch .meta { color: var(--muted); font-size: .88rem; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 2px; }
+.watch-query { background: none; border: 0; padding: 0; font-weight: 600; color: var(--text); text-align: left; }
+.watch-query:hover { color: var(--accent); text-decoration: underline; }
+.watch-actions { display: flex; gap: 12px; white-space: nowrap; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent); font-size: .88rem; }
+.link-btn.danger { color: var(--bad); }
+.link-btn:disabled { color: var(--muted); cursor: wait; }
 .chip { font-size: .85rem; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
 .chip.ok { border-color: var(--good-line); background: var(--good-soft); }
 .chip.fallback { border-color: var(--warn-line); background: var(--warn-soft); }
@@ -153,4 +166,6 @@ fieldset { border: 0; margin: 0; padding: 0; }
   .offer { grid-template-columns: 48px 1fr; }
   .offer img, .offer .noimg { width: 48px; height: 48px; }
   .offer .prices { grid-column: 2; text-align: left; }
+  .watch { flex-direction: column; align-items: flex-start; }
+  .results-head { flex-direction: column-reverse; }
 }

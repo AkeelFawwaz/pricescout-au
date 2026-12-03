@@ -219,6 +219,32 @@ def test_theme_toggle_cycles_and_is_remembered(browser, base_url):
     context.close()
 
 
+def test_track_search_daily(page):
+    search(page, "weet-bix")
+    track = page.locator("#track-btn")
+    assert track.inner_text() == "☆ Track daily"
+    assert page.is_hidden("#watchlist-section")
+
+    track.click()
+    page.wait_for_selector("#watchlist .watch")
+    assert track.inner_text() == "★ Tracking daily"
+    item = page.locator("#watchlist .watch").first
+    assert "weet-bix" in item.inner_text() and "Not checked yet" in item.inner_text()
+    shot(page, "07-tracked")
+
+    # clicking a tracked search runs it
+    search(page, "vegemite")
+    assert page.locator("#track-btn").inner_text() == "☆ Track daily"
+    item.locator(".watch-query").click()
+    page.wait_for_function("document.querySelector('#q').value === 'weet-bix'")
+    page.wait_for_function("document.querySelector('#track-btn').textContent.includes('Tracking')")
+
+    # Remove from the panel
+    item.locator(".remove-btn").click()
+    page.wait_for_selector("#watchlist-section", state="hidden")
+    assert track.inner_text() == "☆ Track daily"
+
+
 def test_mobile_layout(browser, base_url):
     context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
     pg = context.new_page()
