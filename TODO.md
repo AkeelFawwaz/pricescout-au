@@ -33,6 +33,6 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 - [ ] **Shopping-list mode**: cheapest store for a whole basket, or the cheapest split across two stores
 - [ ] **Camera barcode scanning** in the web UI (`BarcodeDetector` API, with a fallback library for Safari)
 - [ ] **Product categories**, to stop false matches like "free range eggs" finding egg pasta (use the stores' category data where they provide it)
-- [ ] **CI**: GitHub Actions to run the tests on every push, plus a status badge in the README
+- [x] **CI**: GitHub Actions runs the tests (UI tests included) on Python 3.11 to 3.13 for every PR, with a status badge in the README
 - [ ] **Docker** image and a deployment guide
 - [ ] **Coles blocking**: investigate a slower request rate or a real-browser (Playwright) fallback for stores with bot protection
