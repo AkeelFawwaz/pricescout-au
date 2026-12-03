@@ -79,7 +79,7 @@ class ColesStore(StoreAdapter):
                     on_special=pricing.get("promotionType") == "SPECIAL" or bool(was and was > price),
                     special_text=pricing.get("offerDescription"),
                     unit_price=unit,
-                    url=f"https://www.coles.com.au/product/{_slug(f'{name} {size or ''}')}-{product_id}",
+                    url=f"https://www.coles.com.au/product/{_slug(name + ' ' + (size or ''))}-{product_id}",
                     image_url=image,
                     in_stock=bool(p.get("availability", True)),
                 )

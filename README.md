@@ -1,5 +1,7 @@
 # PriceScout AU
 
+[![Tests](https://github.com/AkeelFawwaz/pricescout-au/actions/workflows/tests.yml/badge.svg)](https://github.com/AkeelFawwaz/pricescout-au/actions/workflows/tests.yml)
+
 Find the cheapest place to buy groceries in Australia. Search by product name or barcode and
 PriceScout checks **Woolworths, Coles, Aldi, Costco and Amazon AU** at the same time. It compares
 **unit prices** ($/L, $/100g, $/each), so different pack sizes compare fairly, and it shows you
@@ -73,7 +75,9 @@ python -m playwright install chromium   # once, for the browser UI tests
 pytest --cov=pricescout
 ```
 
-About 150 tests, 95% coverage, and nothing touches the real store sites:
+About 160 tests, 95% coverage, and nothing touches the real store sites: `tests/conftest.py`
+fails any test that tries to make a real network request. GitHub Actions runs the whole suite,
+UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and every push to `main`.
 
 | File | Covers |
 |---|---|
