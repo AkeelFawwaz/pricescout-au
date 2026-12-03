@@ -26,7 +26,7 @@ end (no build step) and SQLite for price history.
   lowest, highest and average prices.
 - **Live, Sample or Auto mode.** Auto uses live prices and falls back to the bundled sample
   dataset for any store that fails, so the demo always works.
-- **Dark mode.** Follows your system setting, or choose light or dark from the header. Every
+- **Dark mode.** Follows your system setting until you flip the Dark mode switch in the header. Every
   colour pairing is checked against the WCAG contrast minimum by the tests.
 - **Polite scraping.** Results are cached (15 min), requests to each store are spaced apart,
   and the app tells you when a store blocks it instead of failing silently.

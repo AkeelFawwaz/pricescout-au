@@ -163,17 +163,29 @@ def _themed_page(browser, base_url, scheme):
 
 
 def _theme(pg):
-    return pg.evaluate("[document.documentElement.dataset.theme, document.documentElement.dataset.themePref]")
+    """[theme on the page, whether the switch reads as on]"""
+    return pg.evaluate(
+        "[document.documentElement.dataset.theme, document.querySelector('#theme-toggle').getAttribute('aria-checked')]"
+    )
 
 
 def _background(pg):
     return pg.evaluate("getComputedStyle(document.body).backgroundColor")
 
 
+DARK_BG = "rgb(14, 18, 23)"
+LIGHT_BG = "rgb(246, 247, 249)"
+
+
+def _wait_for_background(pg, colour):
+    # the body colours fade over 0.2s
+    pg.wait_for_function(f"getComputedStyle(document.body).backgroundColor === '{colour}'")
+
+
 def test_follows_system_dark_mode(browser, base_url):
     context, pg, errors = _themed_page(browser, base_url, "dark")
-    assert _theme(pg) == ["dark", "system"]
-    assert _background(pg) == "rgb(14, 18, 23)"
+    assert _theme(pg) == ["dark", "true"]
+    assert _background(pg) == DARK_BG
     pg.check('input[name="mode"][value="sample"]', force=True)
     pg.fill("#q", "moccona coffee")
     pg.click("#go")
@@ -185,37 +197,54 @@ def test_follows_system_dark_mode(browser, base_url):
     context.close()
 
 
-def test_system_theme_tracks_os_changes(browser, base_url):
+def test_follows_os_changes_until_the_switch_is_used(browser, base_url):
     context, pg, errors = _themed_page(browser, base_url, "light")
-    assert _theme(pg) == ["light", "system"]
+    assert _theme(pg) == ["light", "false"]
     pg.emulate_media(color_scheme="dark")
     pg.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    assert _theme(pg) == ["dark", "true"]
     assert errors == []
     context.close()
 
 
-def test_theme_toggle_cycles_and_is_remembered(browser, base_url):
+def test_dark_mode_switch_flips_and_is_remembered(browser, base_url):
     context, pg, errors = _themed_page(browser, base_url, "light")
-    toggle = pg.locator("#theme-toggle")
-    assert toggle.inner_text() == "◐ System"
+    switch = pg.locator("#theme-toggle")
+    assert switch.get_attribute("role") == "switch" and "Dark mode" in switch.inner_text()
 
-    toggle.click()
-    assert _theme(pg) == ["light", "light"] and toggle.inner_text() == "☀ Light"
-    toggle.click()
-    assert _theme(pg) == ["dark", "dark"] and toggle.inner_text() == "☾ Dark"
-    # the body colours fade over 0.2s
-    pg.wait_for_function("getComputedStyle(document.body).backgroundColor === 'rgb(14, 18, 23)'")
+    switch.click()  # one click is enough to see a change
+    assert _theme(pg) == ["dark", "true"]
+    _wait_for_background(pg, DARK_BG)
+    shot(pg, "08-switch-on")
 
     pg.reload()
     pg.wait_for_selector("#store-toggles input")
-    assert _theme(pg) == ["dark", "dark"], "choice should survive a reload"
+    assert _theme(pg) == ["dark", "true"], "choice should survive a reload"
 
-    pg.emulate_media(color_scheme="light")  # an explicit choice ignores the OS setting
-    assert _theme(pg) == ["dark", "dark"]
+    pg.emulate_media(color_scheme="light")  # once chosen, the OS setting no longer overrides it
+    assert _theme(pg) == ["dark", "true"]
 
-    toggle.click()
-    assert _theme(pg) == ["light", "system"] and toggle.inner_text() == "◐ System"
+    switch.click()
+    assert _theme(pg) == ["light", "false"]
+    _wait_for_background(pg, LIGHT_BG)
+
+    pg.keyboard.press("Tab")  # the switch is keyboard-operable
+    switch.focus()
+    pg.keyboard.press("Space")
+    assert _theme(pg) == ["dark", "true"]
     assert errors == []
+    context.close()
+
+
+def test_old_three_way_setting_is_ignored(browser, base_url):
+    """Browsers that saved "system" from the earlier three-way toggle fall back to the OS setting."""
+    context = browser.new_context(color_scheme="dark")
+    context.add_init_script("localStorage.setItem('pricescout-theme', 'system')")
+    pg = context.new_page()
+    pg.route("**/*", lambda route: route.abort() if not route.request.url.startswith(base_url) else route.continue_())
+    pg.goto(base_url)
+    pg.wait_for_selector("#store-toggles input")
+    assert _theme(pg) == ["dark", "true"]
     context.close()
 
 

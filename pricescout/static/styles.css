@@ -70,9 +70,13 @@ button { font: inherit; cursor: pointer; }
 .logo small { font-size: .75rem; background: var(--accent-fill); color: var(--on-accent); padding: 2px 6px; border-radius: 6px; vertical-align: middle; }
 .tagline { margin: 4px 0 0; color: var(--muted); }
 .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.theme-toggle { background: var(--subtle); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: .85rem; white-space: nowrap; }
-.theme-toggle:hover { border-color: var(--accent); }
-.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-switch { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; color: var(--text); font-size: .88rem; white-space: nowrap; }
+.theme-switch-track { position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--muted); transition: background-color .2s; }
+.theme-switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--on-accent); box-shadow: var(--shadow); transition: transform .2s; }
+.theme-switch[aria-checked="true"] .theme-switch-track { background: var(--accent-fill); }
+.theme-switch[aria-checked="true"] .theme-switch-thumb { transform: translateX(18px); }
+.theme-switch:hover .theme-switch-track { outline: 1px solid var(--accent); }
+.theme-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
 .search { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
 .search-row { display: flex; gap: 8px; }
