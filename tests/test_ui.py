@@ -82,14 +82,14 @@ def search(page, text):
 
 
 def test_page_loads_with_store_toggles(page):
-    assert page.locator("#store-toggles input").count() == 4
+    assert page.locator("#store-toggles input").count() == 5
     shot(page, "01-home")
 
 
 def test_search_shows_best_value_groups_and_results(page):
     search(page, "vegemite 380g")
     assert "Amazon AU" in page.inner_text(".card.best")
-    assert page.locator("#store-status .chip").count() == 4
+    assert page.locator("#store-status .chip").count() == 5
     assert page.is_visible("#groups-section")
     assert "Save $0.40 at Amazon AU" in page.inner_text("#groups")
     assert page.locator(".offer").count() == 3
@@ -108,6 +108,7 @@ def test_sort_by_shelf_price(page):
 def test_store_filter(page):
     page.uncheck('input[name="store"][value="amazon"]', force=True)
     page.uncheck('input[name="store"][value="aldi"]', force=True)
+    page.uncheck('input[name="store"][value="costco"]', force=True)
     search(page, "toilet paper")
     names = page.locator("#store-status .chip strong").all_inner_texts()
     assert names == ["Woolworths", "Coles"]

@@ -15,8 +15,8 @@ def _list(name: str, default: str) -> list[str]:
 
 @dataclass
 class Settings:
-    # Which stores to search, comma separated: woolworths,coles,aldi,amazon
-    stores: list[str] = field(default_factory=lambda: _list("PRICESCOUT_STORES", "woolworths,coles,aldi,amazon"))
+    # Which stores to search, comma separated: woolworths,coles,aldi,costco,amazon
+    stores: list[str] = field(default_factory=lambda: _list("PRICESCOUT_STORES", "woolworths,coles,aldi,costco,amazon"))
     # SQLite file for price history
     db_path: Path = field(default_factory=lambda: Path(os.getenv("PRICESCOUT_DB", PROJECT_ROOT / "pricescout.sqlite3")))
     # Seconds to reuse a store's results for the same search
