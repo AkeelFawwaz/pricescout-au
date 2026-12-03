@@ -4,13 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PriceScout AU: find the cheapest groceries</title>
+  <script>
+    // Pick the theme before first paint so dark mode never flashes white.
+    (function () {
+      var pref = "system";
+      try { pref = localStorage.getItem("pricescout-theme") || "system"; } catch (e) {}
+      var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.dataset.themePref = pref;
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="site-header">
-    <div class="wrap">
-      <h1 class="logo">Price<span>Scout</span> <small>AU</small></h1>
-      <p class="tagline">Compare grocery prices across Woolworths, Coles, Aldi and Amazon, by name or barcode.</p>
+    <div class="wrap header-row">
+      <div>
+        <h1 class="logo">Price<span>Scout</span> <small>AU</small></h1>
+        <p class="tagline">Compare grocery prices across Woolworths, Coles, Aldi and Amazon, by name or barcode.</p>
+      </div>
+      <button type="button" id="theme-toggle" class="theme-toggle" title="Change colour theme">Theme</button>
     </div>
   </header>
 
