@@ -4,17 +4,12 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 
 ## Next up
 
-### New stores
-- [ ] **Costco AU** (`costco.com.au`)
-  - Find out whether prices show without a membership login. If they don't, Costco can only use sample data.
-  - Find how search results are delivered (JSON API, embedded page data, or HTML tiles) and pick the matching adapter style.
-  - Bulk packs are the norm, so check the unit-price parsing on sizes like `2 x 3L` and `48 pack`.
-  - Add a parser test from a saved response, plus sample entries in `data/sample_prices.json`.
-- [ ] **Chemist Warehouse** (`chemistwarehouse.com.au`)
-  - Mostly health, beauty and household items, which overlap with Woolworths and Coles on toiletries, baby products and vitamins.
-  - Check whether its search page exposes structured data (JSON or embedded state) or needs HTML parsing.
-  - New size formats to parse: tablets and capsules (`100 tablets`), `mL` liquids, multi-packs.
-  - Decide whether it should be searched for every query or only when a "health & beauty" toggle is on, so grocery searches don't fill up with pharmacy results.
+### New stores ✅
+- [x] **Costco AU** (`costco.com.au`): uses the online shop's product search JSON API.
+  - Business Delivery items (codes ending `_BD`) hide their price without a business login, so they're skipped.
+  - Costco's `pricePerUnit` is unreliable (`ML` can mean per 100 mL, per mL or per bottle), so unit prices come from the pack size in the name; only `HG` and `EA` are used as a fallback.
+  - Unit parsing now handles `12 x 120 Sheets`, `12 x 80 Wipes`, `2 x 27 Pants` and `200 Nappies`.
+- [ ] ~~**Chemist Warehouse**~~: skipped for now. The site sits behind Cloudflare bot protection, so a scraper would be blocked most of the time.
 
 ### Dark mode ✅
 - [x] Follow the system setting by default (`prefers-color-scheme: dark`)
