@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from pricescout.stores import AldiStore, AmazonStore, ColesStore, StoreBlockedError, WoolworthsStore
+from pricescout.stores import AldiStore, AmazonStore, ColesStore, CostcoStore, StoreBlockedError, StorePageFormatError, WoolworthsStore
 
 WOOLWORTHS_JSON = {
     "Products": [
@@ -178,3 +178,75 @@ def test_amazon_parse_results():
 def test_amazon_captcha_is_blocked():
     with pytest.raises(StoreBlockedError):
         AmazonStore.parse_html("<html><form action='/errors/validateCaptcha'>Enter the characters (captcha)</form></html>")
+
+
+def _costco_price(value):
+    return {"currencyIso": "AUD", "formattedValue": f"${value:,.2f}", "priceType": "BUY", "value": value}
+
+
+COSTCO_JSON = {
+    "pagination": {"totalResults": 6},
+    "products": [
+        {   # Business Delivery: no public price
+            "code": "107563_BD", "name": "Arnott's Tim Tam 6 x 200g", "hidePriceValue": False,
+            "hasPricePerUnit": False, "stock": {"stockLevelStatus": "inStock"},
+            "url": "/Business-Delivery/Nuts-Snacks-Confectionery/Chocolates/Arnotts-Tim-Tam-6-x-200g/p/107563_BD",
+        },
+        {
+            "code": "276040", "name": "Arnott's Tim Tam Original Gift Pouch 720g",
+            "price": _costco_price(21.99), "basePrice": _costco_price(21.99), "hidePriceValue": False,
+            "hasPricePerUnit": True, "pricePerUnit": _costco_price(3.06), "unitType": "HG",
+            "couponDiscount": {"discountType": "default", "hideDiscountCalculation": False},
+            "stock": {"stockLevelStatus": "inStock"},
+            "url": "/c/Arnotts-Tim-Tam-Original-Gift-Pouch-720g/p/276040",
+            "images": [
+                {"format": "thumbnail", "url": "/medias/thumb.jpg"},
+                {"format": "product", "url": "/medias/product.jpg"},
+            ],
+        },
+        {   # duplicate of the one above
+            "code": "276040", "name": "Arnott's Tim Tam Original Gift Pouch 720g", "price": _costco_price(21.99),
+        },
+        {   # on special, with a coupon end date
+            "code": "1200", "name": "Viva Paper Towel Double Roll 12 x 120 Sheets",
+            "price": _costco_price(21.48), "basePrice": _costco_price(27.98),
+            "couponDiscount": {"discountValue": 6.5, "discountEndDate": "2026-12-20T12:59:59.999Z"},
+            "stock": {"stockLevelStatus": "outOfStock"}, "url": "/c/viva/p/1200",
+        },
+        {   # Costco's "ML" per-unit figure is unreliable; the size in the name wins
+            "code": "2", "name": "Palmolive Luminous Oils Shower Gel 3x750ml", "price": _costco_price(24.99),
+            "hasPricePerUnit": True, "pricePerUnit": _costco_price(8.33), "unitType": "ML",
+        },
+        {   # no size in the name: fall back to a trusted per-unit code
+            "code": "3", "name": "Kirkland Signature Mixed Nuts", "price": _costco_price(29.99),
+            "hasPricePerUnit": True, "pricePerUnit": _costco_price(2.0), "unitType": "HG",
+        },
+        {   # price hidden for members
+            "code": "4", "name": "Members only TV", "price": _costco_price(999.0), "hidePriceValue": True,
+        },
+    ],
+}
+
+
+def test_costco_parse_search():
+    offers = CostcoStore.parse_search(COSTCO_JSON)
+    assert [o.store_product_id for o in offers] == ["276040", "1200", "2", "3"]
+    timtam, towel, gel, nuts = offers
+
+    assert timtam.price == 21.99 and not timtam.on_special and timtam.was_price is None
+    assert timtam.unit_price.per == "100g" and timtam.unit_price.price == pytest.approx(3.0542, abs=1e-4)
+    assert timtam.url == "https://www.costco.com.au/c/Arnotts-Tim-Tam-Original-Gift-Pouch-720g/p/276040"
+    assert timtam.image_url == "https://www.costco.com.au/medias/product.jpg"
+
+    assert towel.on_special and towel.was_price == 27.98
+    assert towel.special_text == "Save $6.50 until 20 Dec"
+    assert towel.unit_price.per == "100 sheets" and towel.unit_price.price == pytest.approx(1.4917, abs=1e-4)
+    assert not towel.in_stock
+
+    assert gel.unit_price.per == "1L" and gel.unit_price.price == pytest.approx(11.1067, abs=1e-4)
+    assert (nuts.unit_price.price, nuts.unit_price.per) == (2.0, "100g")
+
+
+def test_costco_unexpected_response():
+    with pytest.raises(StorePageFormatError):
+        CostcoStore.parse_search({"error": "something changed"})

@@ -1,7 +1,7 @@
 # PriceScout AU
 
 Find the cheapest place to buy groceries in Australia. Search by product name or barcode and
-PriceScout checks **Woolworths, Coles, Aldi and Amazon AU** at the same time. It compares
+PriceScout checks **Woolworths, Coles, Aldi, Costco and Amazon AU** at the same time. It compares
 **unit prices** ($/L, $/100g, $/each), so different pack sizes compare fairly, and it shows you
 where each item is cheapest.
 
@@ -93,7 +93,7 @@ About 150 tests, 95% coverage, and nothing touches the real store sites:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PRICESCOUT_STORES` | `woolworths,coles,aldi,amazon` | Stores to search |
+| `PRICESCOUT_STORES` | `woolworths,coles,aldi,costco,amazon` | Stores to search |
 | `PRICESCOUT_CACHE_TTL` | `900` | Seconds to reuse a store's results for the same search |
 | `PRICESCOUT_MIN_INTERVAL` | `1.5` | Minimum seconds between requests to one store |
 | `PRICESCOUT_TIMEOUT` | `15` | HTTP timeout per request |
@@ -120,6 +120,7 @@ browser ──> FastAPI (main.py)
                    │     Woolworths: site JSON search API (includes barcodes)
                    │     Coles:      search JSON embedded in the page (__NEXT_DATA__)
                    │     Aldi:       product tiles in the search page HTML
+                   │     Costco:     online shop product search JSON API
                    │     Amazon AU:  search results page HTML
                    ├─ sample catalog fallback (sample.py, data/sample_prices.json)
                    ├─ matching: relevance, barcode keys, same-product groups (matching.py)
@@ -149,7 +150,11 @@ register it in `stores/__init__.py`, and add a parser test with a saved response
   before running this beyond personal use.
 - Online prices can differ from in-store prices. Aldi has no online grocery ordering, so its
   prices are the ones advertised on its website.
-- Coles, Aldi and Amazon don't publish barcodes in search results, so matches for those stores
+- Costco prices are its online shop prices, which can differ from the warehouse. "Business
+  Delivery" items hide their price unless you sign in with a business membership, so they are
+  skipped. Costco's own per-unit figures are inconsistent, so PriceScout works the unit price
+  out from the pack size in the product name.
+- Coles, Aldi, Costco and Amazon don't publish barcodes in search results, so matches for those stores
   rely on name and size.
 - The sample dataset (`pricescout/data/sample_prices.json`) is illustrative and not real quotes.
   Its barcodes use the GS1 internal-use range (starting with 2), so they never collide with real
@@ -157,5 +162,5 @@ register it in `stores/__init__.py`, and add a parser test with a saved response
 
 ## Roadmap
 
-Planned work is tracked in [TODO.md](TODO.md): Costco and Chemist Warehouse support, dark mode,
-daily automatic price checks, price-drop alerts and more.
+Planned work is tracked in [TODO.md](TODO.md): price-drop alerts, a shopping-list mode, camera
+barcode scanning and more.

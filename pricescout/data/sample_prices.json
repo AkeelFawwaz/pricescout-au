@@ -48,6 +48,12 @@
     {"store": "woolworths", "id": "s-ww-012", "name": "Quilton 3 Ply Toilet Tissue 18 Pack", "brand": "Quilton", "size": "18 pack", "price": 13.50, "barcode": "2000000000086"},
     {"store": "coles", "id": "s-co-013", "name": "Quilton 3 Ply Toilet Tissue", "brand": "Quilton", "size": "18 pack", "price": 9.00, "was_price": 13.50, "special_text": "1/3 Off", "barcode": "2000000000086"},
     {"store": "amazon", "id": "s-am-006", "name": "Quilton 3 Ply Toilet Tissue 18 Pack", "size": "18 pack", "price": 12.99},
-    {"store": "aldi", "id": "s-al-007", "name": "Confidence 3 Ply Toilet Tissue 24 Pack", "brand": "Confidence", "size": "24 pack", "price": 9.99}
+    {"store": "aldi", "id": "s-al-007", "name": "Confidence 3 Ply Toilet Tissue 24 Pack", "brand": "Confidence", "size": "24 pack", "price": 9.99},
+
+    {"store": "costco", "id": "s-cc-001", "name": "Arnott's Tim Tam Original Gift Pouch 720g", "brand": "Arnott's", "size": "720g", "price": 21.99},
+    {"store": "costco", "id": "s-cc-002", "name": "Moccona Classic Medium Roast Coffee 2 x 400g", "brand": "Moccona", "size": "2 x 400g", "price": 47.99},
+    {"store": "costco", "id": "s-cc-003", "name": "Coca-Cola Classic Soft Drink Cans 30 x 375mL", "brand": "Coca-Cola", "size": "30 x 375mL", "price": 31.99},
+    {"store": "costco", "id": "s-cc-004", "name": "Sanitarium Weet-Bix Breakfast Cereal 2 x 1.4kg", "brand": "Sanitarium", "size": "2 x 1.4kg", "price": 13.99},
+    {"store": "costco", "id": "s-cc-005", "name": "Kirkland Signature 3 Ply Bath Tissue 48 x 270 Sheets", "brand": "Kirkland Signature", "size": "48 x 270 sheets", "price": 33.99, "was_price": 39.99, "special_text": "Save $6.00"}
   ]
 }

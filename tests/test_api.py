@@ -17,14 +17,14 @@ def client(tmp_path_factory):
 
 def test_stores(client):
     keys = [s["key"] for s in client.get("/api/stores").json()]
-    assert keys == ["woolworths", "coles", "aldi", "amazon"]
+    assert keys == ["woolworths", "coles", "aldi", "costco", "amazon"]
 
 
 def test_search_sample(client):
     r = client.get("/api/search", params={"q": "vegemite 380g", "mode": "sample"})
     assert r.status_code == 200
     data = r.json()
-    assert {s["store"] for s in data["stores"]} == {"woolworths", "coles", "aldi", "amazon"}
+    assert {s["store"] for s in data["stores"]} == {"woolworths", "coles", "aldi", "costco", "amazon"}
     assert data["best_value"]["store"] == "amazon"
     assert data["groups"] and data["groups"][0]["cheapest_store"] == "amazon"
     assert all(o["source"] == "sample" for o in data["offers"])
@@ -115,7 +115,7 @@ def test_watchlist_add_list_remove(client, clean_watchlist):
 
 
 def test_watchlist_all_stores_saved_as_all(client, clean_watchlist):
-    every = client.post("/api/watchlist", json={"query": "milk", "stores": ["amazon", "aldi", "coles", "woolworths"]}).json()
+    every = client.post("/api/watchlist", json={"query": "milk", "stores": ["amazon", "aldi", "costco", "coles", "woolworths"]}).json()
     assert every["stores"] is None
     some = client.post("/api/watchlist", json={"query": "milk", "stores": ["Coles", "aldi"]}).json()
     assert some["stores"] == ["coles", "aldi"]
