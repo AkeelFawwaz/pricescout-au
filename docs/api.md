@@ -132,7 +132,8 @@ Example: `GET /api/search?q=free range eggs&mode=sample`
 | `category`, `hidden_other_categories` | The product type the search named, and how many matching listings of other types were left out. |
 | `message` | e.g. `"No matching products found."` |
 
-**`insight`**, when there's enough history (at least three prices over two weeks):
+**`insight`**, when there's enough history (prices seen on at least three different days, spanning
+two weeks):
 
 ```json
 {

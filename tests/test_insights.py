@@ -26,6 +26,18 @@ def test_too_little_history_gives_no_verdict():
     assert assess(5.0, 6.0, True, recent, NOW) is None  # three points, but under two weeks
 
 
+def test_searching_again_the_same_day_isnt_more_history():
+    """Two searches on one morning are one day's evidence: three observations, two days seen."""
+    history = [
+        PricePoint(observed_at=NOW - timedelta(days=30), price=6.0),
+        PricePoint(observed_at=NOW - timedelta(days=1, hours=3), price=6.0),
+        PricePoint(observed_at=NOW - timedelta(days=1, hours=2), price=6.0),
+    ]
+    assert assess(4.0, 6.0, True, history, NOW) is None
+    third_day = PricePoint(observed_at=NOW - timedelta(days=15), price=6.0)
+    assert assess(4.0, 6.0, True, history + [third_day], NOW).verdict == "lowest"
+
+
 def test_todays_own_observation_is_left_out():
     history = weekly(4.0, 4.0, 4.0, 4.0) + [PricePoint(observed_at=NOW, price=3.0, on_special=True)]
     insight = assess(3.0, 4.0, True, history, NOW)
@@ -68,6 +80,15 @@ def test_was_price_raised_before_the_special():
     assert insight.verdict == "inflated_was"
     assert insight.real_saving == pytest.approx(0.50)
     assert insight.text == "Real saving $0.50, not $1.50: usually $4.00"
+
+
+@pytest.mark.parametrize("was, verdict", [
+    (4.04, "genuine"),  # 1% over the usual $4.00: rounding, not inflation
+    (4.20, "inflated_was"),  # 5% over: the "was" price claims more than the real saving
+])
+def test_how_far_over_the_usual_price_a_was_price_can_be(was, verdict):
+    history = weekly(4.0, 4.0, 4.0, 3.0, 4.0, 4.0, 4.0, 4.0, special_weeks={3})
+    assert assess(3.50, was, True, history, NOW).verdict == verdict
 
 
 def test_regular_price_at_its_lowest():
