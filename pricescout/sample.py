@@ -72,10 +72,12 @@ class SampleCatalog:
         rng = random.Random(f"{store}:{product_id}")
         regular = offer.was_price or offer.price
         end = offer.fetched_at
+        # Half-price weeks are a Woolworths and Coles habit; other stores discount more gently.
+        discounts = (0.5, 0.7, 0.75, 0.8) if store in ("woolworths", "coles") else (0.8, 0.85, 0.9)
         points = []
         for week in range(weeks, 0, -1):
             on_special = rng.random() < 0.18
-            price = round(regular * rng.choice([0.5, 0.7, 0.75, 0.8]), 2) if on_special else regular
+            price = round(regular * rng.choice(discounts), 2) if on_special else regular
             # occasional shelf-price increase in the older half of the history
             if week > weeks // 2 and not on_special and rng.random() < 0.3:
                 price = round(regular * 0.95, 2)

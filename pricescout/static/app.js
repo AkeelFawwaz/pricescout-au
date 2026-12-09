@@ -3,7 +3,9 @@
 
 const $ = (sel) => document.querySelector(sel);
 const money = (n) => (n == null ? "" : `$${n.toFixed(2)}`);
-const unitText = (u) => (u ? `$${u.price.toFixed(u.price < 1 ? 3 : 2)} / ${u.per}` : "");
+// Tiny unit prices get a third decimal ($0.047 each), but only when it carries information.
+const unitMoney = (n) => (n < 1 && Math.round(n * 1000) % 10 !== 0 ? n.toFixed(3) : n.toFixed(2));
+const unitText = (u) => (u ? `$${unitMoney(u.price)} / ${u.per}` : "");
 let stores = {};      // key -> StoreInfo
 let lastResponse = null;
 let currentSearch = null; // {query, kind, stores} of the search on screen
