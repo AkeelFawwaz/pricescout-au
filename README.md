@@ -49,6 +49,10 @@ end (no build step) and SQLite for price history.
   retrying stores that blocked it, and shows whether the best price went up or down.
 - **Price history.** Every live price seen is stored in SQLite and shown as a chart, with
   lowest, highest and average prices.
+- **Is this special real?** Each listing's price is checked against its own history. Badges
+  flag a special that is really the usual price, a "was" price that was raised before the
+  discount ("Real saving $0.50, not $1.50"), the lowest price in months, or a price above
+  normal. Hover a badge to see what it's based on.
 - **Live, Sample or Auto mode.** Auto uses live prices and falls back to the bundled sample
   dataset for any store that fails, so the demo always works.
 - **Dark mode.** Follows your system setting until you flip the Dark mode switch in the header. Every
@@ -61,6 +65,14 @@ end (no build step) and SQLite for price history.
 | Dark mode | Barcode search |
 |---|---|
 | ![Dark mode, comparing Moccona coffee by price per 100g](docs/images/search-dark.png) | ![Searching by barcode finds the product name, then compares it at every store](docs/images/barcode.png) |
+
+**Shopping list:** the whole basket at every store, with the cheapest two-store split
+
+![Shopping list comparison: totals per store, the cheapest single store, the best two-store split and an item-by-item table](docs/images/basket.png)
+
+**Specials checked against price history**
+
+![Results list: a half-price special marked as the lowest price in 26 weeks](docs/images/specials.png)
 
 | Price history | Mobile |
 |---|---|
@@ -124,6 +136,7 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 | `test_api.py` | Endpoints and input validation |
 | `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
 | `test_watchlist.py` | Tracked searches, the daily job (retrying blocked stores, price moves) and its command line |
+| `test_insights.py` | Special verdicts: not a real saving, inflated "was" price, lowest in N weeks, above usual |
 | `test_basket.py` | Shopping lists: compare sizes, scaled costs, missing items, cheapest store and two-store split |
 | `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, tracking, markup injection, mobile layout |
 
@@ -180,6 +193,14 @@ while the pack and Open Food Facts use EAN-13 (`9310072000282`). `gtin_key()` pa
 **Choosing the unit to compare.** A search for "milk" also returns milk chocolate. The service
 works out which unit the top-ranked results use (volume, in this case) and only compares
 listings in that unit.
+
+**Judging specials.** Prices are recorded whenever they're seen, which can be ten times one
+day and then not for a week. `insights.py` turns the history into a daily series (each price
+holds until the next one is seen), so the *usual price* is what the product cost on most days,
+not what it cost when it was searched most. Today's price is then compared with the usual
+price, the usual non-special price and the lowest price over the last 26 weeks. With fewer than
+three observations or two weeks of history, no verdict is given. Sample data uses simulated
+history, and its badges say so.
 
 **Adding a store.** Subclass `StoreAdapter`, implement `search()` with a static parse method,
 register it in `stores/__init__.py`, and add a parser test with a saved response.

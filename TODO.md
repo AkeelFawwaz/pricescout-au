@@ -29,6 +29,7 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 
 ## Later
 
+- [x] **Is this special real?**: judge each price and special against the listing's own history (lowest in N weeks, not a real saving, inflated "was" price)
 - [ ] **Price drop alerts**: notify when a tracked item falls below a target price or goes on special (email or push)
 - [x] **Shopping-list mode**: cheapest store for a whole basket, or the cheapest split across two stores
 - [ ] **Camera barcode scanning** in the web UI (`BarcodeDetector` API, with a fallback library for Safari)

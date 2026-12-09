@@ -84,6 +84,21 @@ def main() -> None:
                 print("history.png")
 
                 page = new_page(viewport={"width": 1280, "height": 1000})
+                _search(page, base_url, "tim tam")
+                page.locator("#offers").screenshot(path=OUT / "specials.png")
+                print("specials.png")
+
+                page = new_page(viewport={"width": 1280, "height": 1000})
+                page.goto(f"{base_url}/?mode=sample")
+                page.check('input[name="mode"][value="sample"]', force=True)
+                page.click("#basket-panel summary")
+                page.click("#basket-example")
+                page.wait_for_selector("#basket-results:not([hidden]) #basket-table tbody tr")
+                page.wait_for_timeout(300)
+                page.locator("#basket-results").screenshot(path=OUT / "basket.png")
+                print("basket.png")
+
+                page = new_page(viewport={"width": 1280, "height": 1000})
                 _search(page, base_url, "2000000000062")
                 page.screenshot(path=OUT / "barcode.png")
                 print("barcode.png")
