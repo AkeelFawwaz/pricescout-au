@@ -34,10 +34,13 @@ _MEASURE_UNITS: dict[str, tuple[float, Dimension]] = {
 }
 _UNIT_ALT = "|".join(sorted(_MEASURE_UNITS, key=len, reverse=True))
 _NUM = r"(\d+(?:\.\d+)?)"
+# ASCII only: ignoring case in Unicode, "ſ" matches "s" and "ı" matches "i", so "5 kgſ" would
+# match "kgs" and then fail to look up in _MEASURE_UNITS.
+_UNIT_FLAGS = re.IGNORECASE | re.ASCII
 
-_MULTI = re.compile(rf"(\d+)\s*(?:pack|pk)?\s*x\s*{_NUM}\s*({_UNIT_ALT})\b", re.I)
-_MULTI_REV = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\s*x\s*(\d+)\b", re.I)
-_SINGLE = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\b", re.I)
+_MULTI = re.compile(rf"(\d+)\s*(?:pack|pk)?\s*x\s*{_NUM}\s*({_UNIT_ALT})\b", _UNIT_FLAGS)
+_MULTI_REV = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\s*x\s*(\d+)\b", _UNIT_FLAGS)
+_SINGLE = re.compile(rf"{_NUM}\s*({_UNIT_ALT})\b", _UNIT_FLAGS)
 _PACK_OF = re.compile(r"\b(?:pack|case|box|set)\s+of\s+(\d+)\b", re.I)
 _COUNT_WORDS = (
     r"(?:pack|pk|ea|each|count|ct|eggs?|rolls?|capsules?|pods?|tablets?|bags?|pieces?|pcs"

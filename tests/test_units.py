@@ -67,3 +67,7 @@ def test_unit_price_from_store_measure():
 def test_unit_price_needs_quantity():
     assert unit_price_for(3.0, None) is None
     assert unit_price_for(None, Quantity(100, "mass")) is None
+
+
+def test_pack_of_with_no_other_size_is_a_count():
+    assert parse_quantity("Muesli Bars (Pack of 6)") == Quantity(6, "count")
