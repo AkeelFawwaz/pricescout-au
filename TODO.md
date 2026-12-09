@@ -30,7 +30,7 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 ## Later
 
 - [ ] **Price drop alerts**: notify when a tracked item falls below a target price or goes on special (email or push)
-- [ ] **Shopping-list mode**: cheapest store for a whole basket, or the cheapest split across two stores
+- [x] **Shopping-list mode**: cheapest store for a whole basket, or the cheapest split across two stores
 - [ ] **Camera barcode scanning** in the web UI (`BarcodeDetector` API, with a fallback library for Safari)
 - [ ] **Product categories**, to stop false matches like "free range eggs" finding egg pasta (use the stores' category data where they provide it)
 - [x] **CI**: GitHub Actions runs the tests (UI tests included) on Python 3.11 to 3.13 for every PR, with a status badge in the README

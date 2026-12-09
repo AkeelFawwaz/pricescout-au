@@ -41,6 +41,10 @@ end (no build step) and SQLite for price history.
   matches are exact. The other stores are matched by name and size.
 - **Same-product matching.** The same item at different stores is grouped together, with the
   saving shown. House brands are kept apart, so Coles milk is not treated as Woolworths milk.
+- **Shopping list comparison.** Paste a list and see what the whole basket costs at each store,
+  the cheapest single store, and the cheapest way to split it across two stores. Each item is
+  priced for the same size everywhere (a Costco 30-pack is scaled to the 24-pack everyone else
+  sells), so the totals compare like with like.
 - **Daily price checks.** Track a search and a scheduled job checks it with live prices every day,
   retrying stores that blocked it, and shows whether the best price went up or down.
 - **Price history.** Every live price seen is stored in SQLite and shown as a chart, with
@@ -120,6 +124,7 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 | `test_api.py` | Endpoints and input validation |
 | `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
 | `test_watchlist.py` | Tracked searches, the daily job (retrying blocked stores, price moves) and its command line |
+| `test_basket.py` | Shopping lists: compare sizes, scaled costs, missing items, cheapest store and two-store split |
 | `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, tracking, markup injection, mobile layout |
 
 `test_ui.py` is skipped if Playwright isn't installed. Set `UI_SCREENSHOTS=<folder>` to save screenshots.
@@ -140,6 +145,7 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 |---|---|
 | `GET /api/search?q=milk 2L&mode=auto&stores=coles,aldi` | Compare prices for a search |
 | `GET /api/barcode/{code}?mode=auto` | Compare prices for a barcode |
+| `POST /api/basket` `{"items": ["milk 2L", "weet-bix"], "mode": "auto"}` | Price a shopping list at every store |
 | `GET /api/history/{store}/{product_id}?source=live` | Price history for one listing |
 | `GET /api/stores` | Configured stores |
 | `GET/POST /api/watchlist`, `DELETE /api/watchlist/{id}` | Tracked searches |
@@ -201,5 +207,5 @@ register it in `stores/__init__.py`, and add a parser test with a saved response
 
 ## Roadmap
 
-Planned work is tracked in [TODO.md](TODO.md): price-drop alerts, a shopping-list mode, camera
+Planned work is tracked in [TODO.md](TODO.md): price-drop alerts, camera
 barcode scanning and more.

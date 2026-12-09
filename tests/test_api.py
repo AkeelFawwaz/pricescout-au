@@ -175,3 +175,46 @@ def test_check_now_records_a_result(client, clean_watchlist, monkeypatch):
     assert checked["latest"]["unit_price"] == 1.7 and checked["latest"]["per"] == "1L"
     history = client.get(f"/api/watchlist/{w['id']}/history").json()
     assert len(history) == 1
+
+
+# ---- basket ----
+
+EXAMPLE_BASKET = ["full cream milk 2L", "tim tam original", "coca-cola 24 x 375ml", "weet-bix", "vegemite 380g"]
+
+
+def test_basket_sample(client):
+    r = client.post("/api/basket", json={"items": EXAMPLE_BASKET, "mode": "sample"})
+    assert r.status_code == 200
+    data = r.json()
+    assert [i["query"] for i in data["items"]] == EXAMPLE_BASKET
+    assert data["best_store"] == "woolworths"
+    assert data["totals"][0]["store"] == "woolworths" and data["totals"][0]["missing"] == []
+    assert data["split"]["stores"] == ["woolworths", "costco"]
+    assert data["split"]["saving"] > 0
+    coke = data["items"][2]
+    assert coke["compare_size"] == "24 x 375mL" and coke["cheapest_store"] == "woolworths"
+
+
+def test_basket_dedupes_and_accepts_barcodes(client):
+    data = client.post("/api/basket", json={
+        "items": ["Vegemite  380g", "vegemite 380g", "2000000000062", "  "], "mode": "sample",
+    }).json()
+    assert [i["query"] for i in data["items"]] == ["Vegemite 380g", "2000000000062"]
+    assert data["items"][1]["lines"]  # the barcode was looked up and found
+
+
+def test_basket_respects_store_choice(client):
+    data = client.post("/api/basket", json={"items": ["vegemite"], "mode": "sample", "stores": ["coles", "amazon"]}).json()
+    assert {t["store"] for t in data["totals"]} == {"coles", "amazon"}
+
+
+@pytest.mark.parametrize("body", [
+    {"items": []},
+    {"items": [" ", "x"]},
+    {"items": [f"item {n}" for n in range(16)]},
+    {"items": ["a" * 101]},
+    {"items": ["milk"], "stores": ["bunnings"]},
+    {"items": ["milk"], "mode": "fast"},
+])
+def test_basket_validation(client, body):
+    assert client.post("/api/basket", json=body).status_code == 422

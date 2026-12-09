@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 
 import httpx
 
-from .barcode import BarcodeProduct, lookup_barcode
+from .barcode import BarcodeProduct, clean_barcode, lookup_barcode
+from .basket import MAX_ITEMS as MAX_BASKET_ITEMS, compare_basket
 from .config import Settings
 from .history import PriceHistory
 from .matching import dominant_dimension, gtin_key, group_offers, normalise, relevance
-from .models import DataSource, Mode, Offer, PricePoint, SearchResponse, StoreInfo, StoreStatus
+from .models import BasketResponse, DataSource, Mode, Offer, PricePoint, SearchResponse, StoreInfo, StoreStatus
 from .sample import SampleCatalog
 from .stores import ALL_STORES, StoreAdapter, StoreBlockedError, StorePageFormatError
 
@@ -172,6 +174,31 @@ class PriceService:
         response.barcode = code
         response.barcode_product = product.search_query
         return response
+
+    # ---- basket ----------------------------------------------------------
+
+    async def basket(self, items: list[str], mode: Mode = "auto", stores: list[str] | None = None) -> BasketResponse:
+        """Price a shopping list at every store. Items can be product names or barcodes."""
+        def as_barcode(text: str) -> str | None:
+            return clean_barcode(text) if re.fullmatch(r"[\d\s-]+", text) else None
+
+        queries: list[str] = []
+        seen: set[str] = set()
+        for item in items:
+            text = " ".join(item.split())
+            key = as_barcode(text) or normalise(text)
+            if len(text) >= 2 and key not in seen:
+                seen.add(key)
+                queries.append(text)
+        queries = queries[:MAX_BASKET_ITEMS]
+
+        async def one(query: str) -> SearchResponse:
+            code = as_barcode(query)
+            return await (self.search_barcode(code, mode, stores) if code else self.search(query, mode, stores))
+
+        responses = await asyncio.gather(*(one(q) for q in queries))
+        names = {k: a.name for k, a in self.adapters.items() if not stores or k in stores}
+        return compare_basket(queries, list(responses), mode, names)
 
     # ---- history ---------------------------------------------------------
 

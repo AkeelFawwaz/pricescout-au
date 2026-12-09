@@ -117,6 +117,22 @@ def parse_quantity(text: str | None) -> Quantity | None:
     return None
 
 
+def format_quantity(quantity: Quantity) -> str:
+    """Short label for a quantity: 375mL, 2L, 500g, 1.2kg, 24 pack, 180 sheets."""
+    amount = quantity.amount
+
+    def num(n: float) -> str:
+        return f"{n:.2f}".rstrip("0").rstrip(".")
+
+    if quantity.dimension == "mass":
+        return f"{num(amount / 1000)}kg" if amount >= 1000 else f"{num(amount)}g"
+    if quantity.dimension == "volume":
+        return f"{num(amount / 1000)}L" if amount >= 1000 else f"{num(amount)}mL"
+    if quantity.dimension == "sheets":
+        return f"{num(amount)} sheets"
+    return f"{num(amount)} pack"
+
+
 def unit_price_for(price: float | None, quantity: Quantity | None) -> UnitPrice | None:
     """Price per standard unit (100g, 1L or each) for `price` buying `quantity`."""
     if price is None or quantity is None or quantity.amount <= 0:
