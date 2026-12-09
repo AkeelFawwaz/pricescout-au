@@ -7,8 +7,27 @@ PriceScout checks **Woolworths, Coles, Aldi, Costco and Amazon AU** at the same 
 **unit prices** ($/L, $/100g, $/each), so different pack sizes compare fairly, and it shows you
 where each item is cheapest.
 
-Built with Python 3.12, FastAPI, httpx, BeautifulSoup and RapidFuzz, with a plain HTML/JS front
+![PriceScout comparing a 24-pack of Coca-Cola across five stores, with the best unit price, each store's cheapest option and the same product grouped across stores](docs/images/search-light.png)
+
+Built with Python 3.11+, FastAPI, httpx, BeautifulSoup and RapidFuzz, with a plain HTML/JS front
 end (no build step) and SQLite for price history.
+
+## Engineering highlights
+
+- **Five different data sources behind one interface.** Each store exposes prices differently: a
+  JSON API (Woolworths, Costco), JSON embedded in a Next.js page (Coles), or plain HTML (Aldi,
+  Amazon). Each is a small `StoreAdapter` with a pure, separately tested parse function.
+- **Comparing like with like.** Pack sizes are parsed from messy product titles (`2 x 27 Pants`,
+  `Arnotts-6 PackX 200G`, `5,760 sheets`, `Size 2 Nappies 4-8kg 56pk`) and converted to a standard
+  unit price. Products are matched across stores by barcode where one exists, and by brand, size
+  and fuzzy name similarity where it doesn't.
+- **Built for unreliable sources.** Stores are searched concurrently with per-store rate limits.
+  Blocked or changed sites are detected and reported, and Auto mode falls back to sample data
+  per store, so one failing store never breaks a search.
+- **Tested end to end.** About 165 tests at 95% coverage: parsers against trimmed real responses,
+  matching rules, the API, WCAG contrast for both colour themes, and headless-browser UI tests.
+  GitHub Actions runs them on Python 3.11 to 3.13, and a guard fails any test that touches the
+  real network.
 
 ## Features
 
@@ -32,6 +51,18 @@ end (no build step) and SQLite for price history.
   colour pairing is checked against the WCAG contrast minimum by the tests.
 - **Polite scraping.** Results are cached (15 min), requests to each store are spaced apart,
   and the app tells you when a store blocks it instead of failing silently.
+
+## Screenshots
+
+| Dark mode | Barcode search |
+|---|---|
+| ![Dark mode, comparing Moccona coffee by price per 100g](docs/images/search-dark.png) | ![Searching by barcode finds the product name, then compares it at every store](docs/images/barcode.png) |
+
+| Price history | Mobile |
+|---|---|
+| ![Price history chart with specials marked, plus lowest, highest and average price](docs/images/history.png) | ![The same search on a phone-sized screen](docs/images/mobile.png) |
+
+Screenshots use the bundled sample data. Regenerate them with `python scripts/screenshots.py`.
 
 ## Running it
 
@@ -75,7 +106,7 @@ python -m playwright install chromium   # once, for the browser UI tests
 pytest --cov=pricescout
 ```
 
-About 160 tests, 95% coverage, and nothing touches the real store sites: `tests/conftest.py`
+About 165 tests, 95% coverage, and nothing touches the real store sites: `tests/conftest.py`
 fails any test that tries to make a real network request. GitHub Actions runs the whole suite,
 UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and every push to `main`.
 
@@ -117,19 +148,23 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 
 ## How it works
 
-```
-browser ──> FastAPI (main.py)
-              └─ PriceService (service.py)
-                   ├─ store adapters, run concurrently (stores/*.py)
-                   │     Woolworths: site JSON search API (includes barcodes)
-                   │     Coles:      search JSON embedded in the page (__NEXT_DATA__)
-                   │     Aldi:       product tiles in the search page HTML
-                   │     Costco:     online shop product search JSON API
-                   │     Amazon AU:  search results page HTML
-                   ├─ sample catalog fallback (sample.py, data/sample_prices.json)
-                   ├─ matching: relevance, barcode keys, same-product groups (matching.py)
-                   ├─ unit parsing and unit prices (units.py)
-                   └─ SQLite price history (history.py)
+```mermaid
+flowchart LR
+    UI["Browser UI<br/>static/app.js"] --> API["FastAPI<br/>main.py"]
+    CLI["Daily job<br/>track.py"] --> SVC
+    API --> SVC["PriceService<br/>service.py"]
+    SVC -->|concurrent, rate-limited| Stores
+    subgraph Stores["Store adapters (stores/)"]
+        WW["Woolworths<br/>JSON API, barcodes"]
+        CO["Coles<br/>Next.js page data"]
+        AL["Aldi<br/>HTML tiles"]
+        CC["Costco<br/>JSON API"]
+        AM["Amazon AU<br/>HTML"]
+    end
+    SVC -. store failed or blocked .-> SAMPLE["Sample catalog<br/>sample.py"]
+    SVC --> MATCH["Matching and unit prices<br/>matching.py, units.py"]
+    SVC --> DB[("SQLite<br/>price history, watchlist")]
+    SVC -->|barcode lookup| OFF["Open Food Facts"]
 ```
 
 **Matching barcodes across stores.** Woolworths reports GTIN-14 codes (e.g. `79310072000281`),
