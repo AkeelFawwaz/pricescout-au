@@ -22,12 +22,16 @@ end (no build step) and SQLite for price history.
   unit price. Products are matched across stores by barcode where one exists, and by brand, size
   and fuzzy name similarity where it doesn't.
 - **Built for unreliable sources.** Stores are searched concurrently with per-store rate limits.
-  Blocked or changed sites are detected and reported, and Auto mode falls back to sample data
-  per store, so one failing store never breaks a search.
-- **Tested end to end.** About 165 tests at 95% coverage: parsers against trimmed real responses,
+  Blocked or changed sites are detected and reported, a store that blocks is left alone with
+  exponential backoff, and Auto mode shows its last-seen real prices (or sample data) instead,
+  so one failing store never breaks a search.
+- **Tested end to end.** About 330 tests at 97% coverage: parsers against trimmed real responses,
   matching rules, the API, WCAG contrast for both colour themes, and headless-browser UI tests.
   GitHub Actions runs them on Python 3.11 to 3.13, and a guard fails any test that touches the
   real network.
+- **Documented, and the docs are tested.** UML class diagrams, a sequence diagram and the
+  database schema are in [the architecture guide](docs/architecture.md). A test checks the
+  diagrams against the code, so they can't silently go out of date.
 
 ## Features
 
@@ -89,6 +93,15 @@ end (no build step) and SQLite for price history.
 
 Screenshots use the bundled sample data. Regenerate them with `python scripts/screenshots.py`.
 
+## Documentation
+
+| Document | What's in it |
+|---|---|
+| [Architecture](docs/architecture.md) | Layers, UML class diagrams, a search step by step, the database schema and the algorithms behind the comparisons |
+| [API reference](docs/api.md) | Every endpoint with its parameters, response fields and examples |
+| [Development guide](docs/development.md) | Setup, the test suite, CI, and how to add a store or a product type |
+| [Design decisions](docs/decisions.md) | Why it's built this way, and what each choice costs |
+
 ## Running it
 
 ```powershell
@@ -131,27 +144,10 @@ python -m playwright install chromium   # once, for the browser UI tests
 pytest --cov=pricescout
 ```
 
-About 165 tests, 95% coverage, and nothing touches the real store sites: `tests/conftest.py`
+About 330 tests, 97% coverage, and nothing touches the real store sites: `tests/conftest.py`
 fails any test that tries to make a real network request. GitHub Actions runs the whole suite,
 UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and every push to `main`.
-
-| File | Covers |
-|---|---|
-| `test_units.py` | Pack-size parsing (`24 x 375mL`, `5,760 sheets`, nappy weight ratings) and unit prices |
-| `test_categories.py` | Product types from names (egg pasta vs eggs, "rolls" as packaging), filtering and differently worded types |
-| `test_matching.py` | Relevance, GTIN keys, same-product grouping (flavour variants and house brands kept apart) |
-| `test_parsers.py` | Each store's parser against trimmed copies of real responses |
-| `test_http.py` | Rate limiting, block detection, Woolworths session retry, barcode lookup (mocked HTTP) |
-| `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording |
-| `test_api.py` | Endpoints and input validation |
-| `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
-| `test_watchlist.py` | Tracked searches, the daily job (retrying blocked stores, price moves) and its command line |
-| `test_insights.py` | Special verdicts: not a real saving, inflated "was" price, lowest in N weeks, above usual |
-| `test_blocking.py` | Blocked stores: cool-down and backoff, last-seen prices before sample data, old-database upgrade |
-| `test_basket.py` | Shopping lists: compare sizes, scaled costs, missing items, cheapest store and two-store split |
-| `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, tracking, markup injection, mobile layout |
-
-`test_ui.py` is skipped if Playwright isn't installed. Set `UI_SCREENSHOTS=<folder>` to save screenshots.
+The [development guide](docs/development.md#tests) says what each test file covers.
 
 ### Settings (environment variables, all optional)
 
@@ -161,20 +157,14 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 | `PRICESCOUT_CACHE_TTL` | `900` | Seconds to reuse a store's results for the same search |
 | `PRICESCOUT_MIN_INTERVAL` | `1.5` | Minimum seconds between requests to one store |
 | `PRICESCOUT_TIMEOUT` | `15` | HTTP timeout per request |
-| `PRICESCOUT_DB` | `pricescout.sqlite3` | Price history database |
+| `PRICESCOUT_DB` | `pricescout.sqlite3` | Database for price history and tracked searches |
 
 ## API
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/search?q=milk 2L&mode=auto&stores=coles,aldi` | Compare prices for a search |
-| `GET /api/barcode/{code}?mode=auto` | Compare prices for a barcode |
-| `POST /api/basket` `{"items": ["milk 2L", "weet-bix"], "mode": "auto"}` | Price a shopping list at every store |
-| `GET /api/history/{store}/{product_id}?source=live` | Price history for one listing |
-| `GET /api/stores` | Configured stores |
-| `GET/POST /api/watchlist`, `DELETE /api/watchlist/{id}` | Tracked searches |
-| `POST /api/watchlist/{id}/check` | Check one tracked search now (live) |
-| `GET /api/watchlist/{id}/history` | Every check of a tracked search |
+The web UI is built entirely on a JSON API (search, barcode search, shopping lists, price
+history and tracked searches), so anything it does can be scripted. See the
+[API reference](docs/api.md), or the interactive docs at http://127.0.0.1:8000/docs while the
+app is running.
 
 ## How it works
 
@@ -191,38 +181,28 @@ flowchart LR
         CC["Costco<br/>JSON API"]
         AM["Amazon AU<br/>HTML"]
     end
-    SVC -. store failed or blocked .-> SAMPLE["Sample catalog<br/>sample.py"]
+    SVC -. store failed, no recent prices .-> SAMPLE["Sample catalog<br/>sample.py"]
     SVC --> MATCH["Matching and unit prices<br/>matching.py, units.py"]
-    SVC --> DB[("SQLite<br/>price history, watchlist")]
+    SVC -->|prices seen, last-seen fallback| DB[("SQLite<br/>price history, watchlist")]
     SVC -->|barcode lookup| OFF["Open Food Facts"]
 ```
 
-**Matching barcodes across stores.** Woolworths reports GTIN-14 codes (e.g. `79310072000281`),
-while the pack and Open Food Facts use EAN-13 (`9310072000282`). `gtin_key()` pads every code to
-14 digits and drops the packaging-indicator and check digits, so both reduce to the same key.
+The [architecture guide](docs/architecture.md#key-algorithms) explains each step in detail:
 
-**Telling product types apart.** Grocery names put the product type last: "Free Range
-**Eggs**", "Egg **Pasta**", "Milk **Chocolate**", "Chocolate **Milk**". `categories.py` finds the
-last product-type word in a name (longer phrases win ties, so "peanut butter" beats "butter";
-anything after "in" or "with" is ignored, so "Tuna in Olive Oil" is seafood). It works from
-names alone, so it treats every store and the sample data the same. Names with no known type
-word get no category and are never hidden. If none of the results is the type the search
-names ("chocolate" finding only chocolate biscuits), nothing is hidden.
-
-**Choosing the unit to compare.** A search for "milk" also returns milk chocolate. The service
-works out which unit the top-ranked results use (volume, in this case) and only compares
-listings in that unit.
-
-**Judging specials.** Prices are recorded whenever they're seen, which can be ten times one
-day and then not for a week. `insights.py` turns the history into a daily series (each price
-holds until the next one is seen), so the *usual price* is what the product cost on most days,
-not what it cost when it was searched most. Today's price is then compared with the usual
-price, the usual non-special price and the lowest price over the last 26 weeks. With fewer than
-three observations or two weeks of history, no verdict is given. Sample data uses simulated
-history, and its badges say so.
-
-**Adding a store.** Subclass `StoreAdapter`, implement `search()` with a static parse method,
-register it in `stores/__init__.py`, and add a parser test with a saved response.
+- [Unit prices](docs/architecture.md#unit-prices-and-the-unit-to-compare): pack sizes read from
+  messy titles, and which unit a search compares in (a search for "milk" also finds milk
+  chocolate).
+- [Relevance](docs/architecture.md#relevance): keyword coverage plus fuzzy similarity, with a
+  bonus for the size you asked for.
+- [Product types](docs/architecture.md#product-types): telling "Egg Pasta" from "Free Range Eggs".
+- [Same product at different stores](docs/architecture.md#same-product-at-different-stores):
+  GTIN-14 and EAN-13 barcodes reduced to one key, or brand, size and two fuzzy ratios.
+- [Shopping lists](docs/architecture.md#shopping-lists): one compare size per item, and the best
+  two-store split.
+- [Is this special real?](docs/architecture.md#is-this-special-real): verdicts from a daily price
+  series over 26 weeks.
+- [Blocked stores](docs/architecture.md#blocked-stores): cool-down with backoff and last-seen
+  prices.
 
 ## Limitations and responsible use
 
@@ -232,7 +212,8 @@ register it in `stores/__init__.py`, and add a parser test with a saved response
 - **Bot protection.** Coles (Imperva) answers automated requests with a JavaScript challenge,
   and Woolworths sometimes refuses them with HTTP 503. PriceScout does not try to get past bot
   protection: it reports the block, waits before asking again, and shows last-seen or sample
-  prices. A store that blocks you will usually work again later, or from a different network.
+  prices ([why](docs/decisions.md#4-dont-get-around-bot-protection)). A store that blocks you
+  will usually work again later, or from a different network.
 - **Amazon's conditions of use prohibit scraping**, and Amazon often answers automated requests
   with a captcha. For anything beyond personal experimentation, use the Amazon Product Advertising
   API, or remove `amazon` from `PRICESCOUT_STORES`. Check each store's terms and `robots.txt`

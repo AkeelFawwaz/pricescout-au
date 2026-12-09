@@ -36,4 +36,6 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 - [x] **Product categories**, to stop false matches like "free range eggs" finding egg pasta. Done from product names (the last product-type word decides), which works the same for every store and the sample data. Stores' own category data could refine it later, but Woolworths and Coles were blocking requests, so their response formats couldn't be checked.
 - [x] **CI**: GitHub Actions runs the tests (UI tests included) on Python 3.11 to 3.13 for every PR, with a status badge in the README
 - [ ] **Docker** image and a deployment guide
+- [x] **Documentation**: an architecture guide with UML class, sequence and database diagrams (a test checks the class diagrams against the code), an API reference, a development guide and design decisions, all in `docs/`
+- [ ] **More rigorous unit tests**: branch coverage, property-based tests for the parsing and comparison rules, and edge cases the example-based tests miss
 - [x] **Coles blocking**: Coles (Imperva) now answers every automated request with a JavaScript challenge, so a slower rate doesn't help, and getting past bot protection (a disguised headless browser) is off the table. Instead: a cool-down after a block (10 min, doubling to 2 h), and Auto mode shows the store's last-seen real prices before falling back to sample data.
