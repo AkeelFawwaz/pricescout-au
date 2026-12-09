@@ -39,6 +39,10 @@ end (no build step) and SQLite for price history.
 - **Barcode search.** A barcode is looked up in [Open Food Facts](https://world.openfoodfacts.org),
   and every store is then searched for that product. Woolworths publishes barcodes, so those
   matches are exact. The other stores are matched by name and size.
+- **Product types.** A search that names a type of product ("free range eggs") shows only that
+  type: no egg pasta or Easter eggs. It also finds the type however a store words it, so
+  "toilet paper" finds "Toilet Tissue" and "egg pasta" finds "Egg Fettuccine". The results
+  say how many other products were hidden.
 - **Same-product matching.** The same item at different stores is grouped together, with the
   saving shown. House brands are kept apart, so Coles milk is not treated as Woolworths milk.
 - **Shopping list comparison.** Paste a list and see what the whole basket costs at each store,
@@ -134,6 +138,7 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 | File | Covers |
 |---|---|
 | `test_units.py` | Pack-size parsing (`24 x 375mL`, `5,760 sheets`, nappy weight ratings) and unit prices |
+| `test_categories.py` | Product types from names (egg pasta vs eggs, "rolls" as packaging), filtering and differently worded types |
 | `test_matching.py` | Relevance, GTIN keys, same-product grouping (flavour variants and house brands kept apart) |
 | `test_parsers.py` | Each store's parser against trimmed copies of real responses |
 | `test_http.py` | Rate limiting, block detection, Woolworths session retry, barcode lookup (mocked HTTP) |
@@ -195,6 +200,14 @@ flowchart LR
 **Matching barcodes across stores.** Woolworths reports GTIN-14 codes (e.g. `79310072000281`),
 while the pack and Open Food Facts use EAN-13 (`9310072000282`). `gtin_key()` pads every code to
 14 digits and drops the packaging-indicator and check digits, so both reduce to the same key.
+
+**Telling product types apart.** Grocery names put the product type last: "Free Range
+**Eggs**", "Egg **Pasta**", "Milk **Chocolate**", "Chocolate **Milk**". `categories.py` finds the
+last product-type word in a name (longer phrases win ties, so "peanut butter" beats "butter";
+anything after "in" or "with" is ignored, so "Tuna in Olive Oil" is seafood). It works from
+names alone, so it treats every store and the sample data the same. Names with no known type
+word get no category and are never hidden. If none of the results is the type the search
+names ("chocolate" finding only chocolate biscuits), nothing is hidden.
 
 **Choosing the unit to compare.** A search for "milk" also returns milk chocolate. The service
 works out which unit the top-ranked results use (volume, in this case) and only compares

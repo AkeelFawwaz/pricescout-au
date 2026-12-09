@@ -191,3 +191,14 @@ def test_history_endpoint_source_for_last_seen_offers(tmp_path, source):
     service = service_with(tmp_path, SwitchableStore("coles", [lamingtons()]))
     search(service)
     assert [p.price for p in service.price_history("coles", "lam-1", DataSource(source))] == [5.50]
+
+
+def test_last_seen_matching_understands_product_types(tmp_path):
+    tissue = Offer(store="coles", store_product_id="tp", name="Quilton 3 Ply Toilet Tissue 18 Pack", size="18 pack", price=13.50)
+    coles = SwitchableStore("coles", [tissue])
+    service = service_with(tmp_path, coles)
+    search(service, "toilet tissue")
+    coles.error = StoreBlockedError("blocked")
+    resp = search(service, "toilet paper")  # worded differently from the listing
+    assert resp.stores[0].source == DataSource.CACHED
+    assert [o.store_product_id for o in resp.offers] == ["tp"]

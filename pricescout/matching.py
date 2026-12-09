@@ -51,14 +51,18 @@ def offer_text(offer: Offer) -> str:
     return f"{offer.brand or ''} {offer.name} {offer.size or ''}"
 
 
-def relevance(query: str, offer: Offer) -> float:
-    """Score 0..1 for how well a listing answers the search query."""
+def relevance(query: str, offer: Offer, matched: frozenset[str] = frozenset()) -> float:
+    """Score 0..1 for how well a listing answers the search query.
+
+    `matched` are query words to count as found even if the listing words them differently
+    (the service passes the words naming the product type when the listing is that type).
+    """
     q_words = keywords(query)
     o_words = keywords(offer_text(offer))
     if not q_words:
         score = 0.6  # the query was only a size, e.g. "2L"
     else:
-        found = sum(1 for w in q_words if w in o_words or any(o.startswith(w) for o in o_words))
+        found = sum(1 for w in q_words if w in matched or w in o_words or any(o.startswith(w) for o in o_words))
         coverage = found / len(q_words)
         fuzzy = fuzz.token_set_ratio(" ".join(sorted(q_words)), " ".join(sorted(o_words))) / 100
         score = 0.75 * coverage + 0.25 * fuzzy
