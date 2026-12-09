@@ -147,6 +147,29 @@ def test_hidden_other_products_are_explained(page):
     assert "Fettuccine" not in page.inner_text("#offers")
 
 
+def test_failing_store_shows_its_last_seen_prices(page):
+    # Live requests can't leave the test process (see conftest.py), so every store "fails" here.
+    from datetime import datetime, timedelta, timezone
+
+    from pricescout.main import app
+    from pricescout.models import Offer
+
+    seen = datetime.now(timezone.utc) - timedelta(days=2)
+    app.state.service.history.record([Offer(
+        store="coles", store_product_id="ui-lam", name="Bakery Lamingtons 6 Pack", size="6 pack",
+        price=5.50, fetched_at=seen,
+    )])
+    page.check('input[name="mode"][value="auto"]', force=True)
+    page.fill("#q", "lamingtons")
+    page.click("#go")
+    page.wait_for_selector("#results:not([hidden]) .offer")
+    coles_chip = page.locator("#store-status .chip", has_text="Coles")
+    assert "showing prices last seen there" in coles_chip.inner_text()
+    tag = page.locator(".offer .tag", has_text="Last seen")
+    text = tag.inner_text()  # date format follows the browser locale: "7 Dec" or "Dec 7"
+    assert text.startswith("Last seen ") and str(seen.astimezone().day) in text
+
+
 def test_barcode_example_flags_exact_matches(page):
     page.check('input[name="mode"][value="sample"]', force=True)
     page.click('.examples button[data-q="2000000000062"]')

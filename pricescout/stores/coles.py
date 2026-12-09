@@ -22,7 +22,10 @@ class ColesStore(StoreAdapter):
     key = "coles"
     name = "Coles"
     homepage = "https://www.coles.com.au/"
-    notes = "Online prices from the search page. Coles does not publish barcodes there."
+    notes = (
+        "Online prices from the search page. Coles does not publish barcodes there, and its bot "
+        "protection often turns away automated requests; Auto mode then shows the last prices seen."
+    )
 
     async def search(self, query: str, limit: int = 10) -> list[Offer]:
         url = f"https://www.coles.com.au/search/products?q={quote_plus(query)}"

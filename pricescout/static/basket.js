@@ -48,7 +48,7 @@ function renderBasket(data) {
   $("#basket-results").hidden = false;
   $("#basket-status").replaceChildren(...data.stores.map((s) => {
     const label = s.status === "ok" ? (s.source === "sample" ? "sample" : "live")
-      : s.status === "fallback" ? `live failed (${s.error}), showing sample` : `failed: ${s.error}`;
+      : s.status === "fallback" ? `live failed (${s.error}), ${fallbackText(s)}` : `failed: ${s.error}`;
     return h("span", { class: `chip ${s.status}` }, h("strong", {}, s.name), " ", h("small", {}, label));
   }));
   const notFound = data.items.filter((i) => !i.lines.length).map((i) => `“${i.query}”`);

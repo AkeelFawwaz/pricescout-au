@@ -32,8 +32,8 @@ Planned work for PriceScout AU, roughly in priority order. Tick items off as the
 - [x] **Is this special real?**: judge each price and special against the listing's own history (lowest in N weeks, not a real saving, inflated "was" price)
 - [ ] **Price drop alerts**: notify when a tracked item falls below a target price or goes on special (email or push)
 - [x] **Shopping-list mode**: cheapest store for a whole basket, or the cheapest split across two stores
-- [ ] **Camera barcode scanning** in the web UI (`BarcodeDetector` API, with a fallback library for Safari)
+- [ ] **Camera barcode scanning** in the web UI (`BarcodeDetector` API, with a fallback library for Safari). *On hold for now.*
 - [x] **Product categories**, to stop false matches like "free range eggs" finding egg pasta. Done from product names (the last product-type word decides), which works the same for every store and the sample data. Stores' own category data could refine it later, but Woolworths and Coles were blocking requests, so their response formats couldn't be checked.
 - [x] **CI**: GitHub Actions runs the tests (UI tests included) on Python 3.11 to 3.13 for every PR, with a status badge in the README
 - [ ] **Docker** image and a deployment guide
-- [ ] **Coles blocking**: investigate a slower request rate or a real-browser (Playwright) fallback for stores with bot protection
+- [x] **Coles blocking**: Coles (Imperva) now answers every automated request with a JavaScript challenge, so a slower rate doesn't help, and getting past bot protection (a disguised headless browser) is off the table. Instead: a cool-down after a block (10 min, doubling to 2 h), and Auto mode shows the store's last-seen real prices before falling back to sample data.

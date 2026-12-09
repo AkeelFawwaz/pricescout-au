@@ -6,6 +6,7 @@ import asyncio
 import logging
 import re
 import time
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -39,6 +40,10 @@ def describe_error(exc: BaseException) -> str:
     return f"could not read results ({type(exc).__name__})"
 
 
+class StoreCoolingDown(StoreBlockedError):
+    """Not asked at all: the store blocked us recently and its cool-down hasn't finished."""
+
+
 class PriceService:
     RELEVANCE_WINDOW = 0.3
 
@@ -50,6 +55,9 @@ class PriceService:
         cache_ttl: float = 900,
         store_timeout: float = 25,
         min_relevance: float = 0.6,
+        block_cooldown: float = 600,
+        max_block_cooldown: float = 7200,
+        last_seen_days: float = 14,
     ) -> None:
         self.adapters = adapters
         self.catalog = catalog
@@ -58,11 +66,42 @@ class PriceService:
         self._store_timeout = store_timeout
         self._min_relevance = min_relevance
         self._cache: dict[tuple[str, str, int], tuple[float, list[Offer]]] = {}
+        # A store that blocks us is left alone for a while (doubling on repeat blocks) rather than
+        # asked again on every search: it's politer, and searches don't wait on a known failure.
+        self._block_cooldown = block_cooldown
+        self._max_block_cooldown = max_block_cooldown
+        self._blocked_until: dict[str, float] = {}
+        self._block_streak: dict[str, int] = {}
+        self._last_seen_days = last_seen_days
 
     def stores(self) -> list[StoreInfo]:
         return [a.info for a in self.adapters.values()]
 
     # ---- searching -------------------------------------------------------
+
+    def _check_cooldown(self, adapter: StoreAdapter) -> None:
+        remaining = self._blocked_until.get(adapter.key, 0) - time.monotonic()
+        if remaining > 0:
+            until = datetime.now().astimezone() + timedelta(seconds=remaining)
+            raise StoreCoolingDown(f"{adapter.name} blocked recent requests; trying again after {until:%H:%M}")
+
+    def _start_cooldown(self, key: str) -> None:
+        streak = self._block_streak.get(key, 0) + 1
+        self._block_streak[key] = streak
+        delay = min(self._block_cooldown * 2 ** (streak - 1), self._max_block_cooldown)
+        self._blocked_until[key] = time.monotonic() + delay
+
+    def clear_cooldown(self, keys: set[str]) -> None:
+        """Allow the next search to try these stores again (a repeat block still doubles the wait)."""
+        for key in keys:
+            self._blocked_until.pop(key, None)
+
+    def _last_seen(self, key: str, query: str, limit: int) -> list[Offer]:
+        """Recent real prices from this store that match the query, newest listing per product."""
+        since = datetime.now(timezone.utc) - timedelta(days=self._last_seen_days)
+        scored = [(typed_relevance(query, o), o) for o in self.history.last_seen(key, since)]
+        matches = sorted((pair for pair in scored if pair[0] >= self._min_relevance), key=lambda pair: -pair[0])
+        return [o for _, o in matches[:limit]]
 
     async def _live_search(self, adapter: StoreAdapter, query: str, limit: int) -> list[Offer]:
         key = (adapter.key, normalise(query), limit)
@@ -84,12 +123,23 @@ class PriceService:
             offers = self.catalog.search(key, query, limit)
             return status(status="ok", source=DataSource.SAMPLE, count=len(offers)), offers
         try:
+            self._check_cooldown(adapter)
             offers = await self._live_search(adapter, query, limit)
+            self._block_streak.pop(key, None)
             return status(status="ok", source=DataSource.LIVE, count=len(offers)), offers
         except Exception as exc:  # one broken store must not break the whole search
             message = describe_error(exc)
-            log.warning("%s live search failed for %r: %s", adapter.name, query, message, exc_info=not isinstance(exc, (StoreBlockedError, httpx.HTTPError, asyncio.TimeoutError)))
+            if isinstance(exc, StoreBlockedError) and not isinstance(exc, StoreCoolingDown):
+                self._start_cooldown(key)
+            if isinstance(exc, StoreCoolingDown):
+                log.info("%s skipped for %r: %s", adapter.name, query, message)
+            else:
+                log.warning("%s live search failed for %r: %s", adapter.name, query, message, exc_info=not isinstance(exc, (StoreBlockedError, httpx.HTTPError, asyncio.TimeoutError)))
             if mode == "auto":
+                # Prefer the real prices this store last showed us over illustrative sample data.
+                seen = self._last_seen(key, query, limit)
+                if seen:
+                    return status(status="fallback", source=DataSource.CACHED, count=len(seen), error=message), seen
                 offers = self.catalog.search(key, query, limit)
                 return status(status="fallback", source=DataSource.SAMPLE, count=len(offers), error=message), offers
             return status(status="error", error=message), []
