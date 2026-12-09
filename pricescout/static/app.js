@@ -175,7 +175,10 @@ function insightTag(insight) {
 function renderOffers() {
   const offers = sortedOffers();
   $("#all-section").hidden = !offers.length;
-  $("#count").textContent = `(${offers.length})`;
+  const hidden = lastResponse?.hidden_other_categories || 0;
+  $("#count").textContent = `(${offers.length})` + (hidden
+    ? ` · ${lastResponse.category} only: ${hidden} other product${hidden === 1 ? "" : "s"} hidden`
+    : "");
   const best = lastResponse?.best_value;
   $("#offers").replaceChildren(...offers.map((o) => {
     const isBest = best && o.store === best.store && o.store_product_id === best.store_product_id;

@@ -141,6 +141,12 @@ def test_specials_show_a_history_verdict(page):
     assert "insight-good" in tag.get_attribute("class")
 
 
+def test_hidden_other_products_are_explained(page):
+    search(page, "free range eggs")
+    assert "eggs only: 1 other product hidden" in page.inner_text("#count")
+    assert "Fettuccine" not in page.inner_text("#offers")
+
+
 def test_barcode_example_flags_exact_matches(page):
     page.check('input[name="mode"][value="sample"]', force=True)
     page.click('.examples button[data-q="2000000000062"]')
