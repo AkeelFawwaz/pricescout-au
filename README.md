@@ -58,7 +58,12 @@ end (no build step) and SQLite for price history.
 - **Dark mode.** Follows your system setting until you flip the Dark mode switch in the header. Every
   colour pairing is checked against the WCAG contrast minimum by the tests.
 - **Polite scraping.** Results are cached (15 min), requests to each store are spaced apart,
-  and the app tells you when a store blocks it instead of failing silently.
+  and the app tells you when a store blocks it instead of failing silently. A store that blocks
+  a request is left alone for 10 minutes (doubling on repeat blocks, up to 2 hours) instead of
+  being asked again on every search.
+- **Last-seen prices when a store is down.** In Auto mode a blocked or failing store shows the
+  real prices it last returned (up to 14 days old, dated "Last seen 3 Dec"). Sample data is
+  only used when there are none.
 
 ## Screenshots
 
@@ -137,6 +142,7 @@ UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and ever
 | `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
 | `test_watchlist.py` | Tracked searches, the daily job (retrying blocked stores, price moves) and its command line |
 | `test_insights.py` | Special verdicts: not a real saving, inflated "was" price, lowest in N weeks, above usual |
+| `test_blocking.py` | Blocked stores: cool-down and backoff, last-seen prices before sample data, old-database upgrade |
 | `test_basket.py` | Shopping lists: compare sizes, scaled costs, missing items, cheapest store and two-store split |
 | `test_ui.py` | Headless-browser tests: search, sorting, filters, barcode, history chart, dark mode, tracking, markup injection, mobile layout |
 
@@ -210,6 +216,10 @@ register it in `stores/__init__.py`, and add a parser test with a saved response
 - This is a personal and portfolio project. It reads each store's public website, and sites
   change, so a scraper can stop working without notice. The parser tests and the Auto-mode
   fallback are there to make that obvious and harmless.
+- **Bot protection.** Coles (Imperva) answers automated requests with a JavaScript challenge,
+  and Woolworths sometimes refuses them with HTTP 503. PriceScout does not try to get past bot
+  protection: it reports the block, waits before asking again, and shows last-seen or sample
+  prices. A store that blocks you will usually work again later, or from a different network.
 - **Amazon's conditions of use prohibit scraping**, and Amazon often answers automated requests
   with a captcha. For anything beyond personal experimentation, use the Amazon Product Advertising
   API, or remove `amazon` from `PRICESCOUT_STORES`. Check each store's terms and `robots.txt`
