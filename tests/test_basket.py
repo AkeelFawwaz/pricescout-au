@@ -121,6 +121,17 @@ def test_split_only_shown_when_it_saves_money():
     assert basket(("bread", same_everywhere)).split is None
 
 
+def test_a_split_dearer_than_the_best_store_is_not_offered():
+    # Aldi is cheapest for both. Coles + Woolworths is a real two-store shop, but dearer.
+    bread = [offer("aldi", "Bread", 2.00, "700g"), offer("coles", "Bread", 3.00, "700g"),
+             offer("woolworths", "Bread", 4.00, "700g")]
+    eggs = [offer("aldi", "Eggs", 4.00, "12 pack"), offer("coles", "Eggs", 6.00, "12 pack"),
+            offer("woolworths", "Eggs", 5.00, "12 pack")]
+    result = basket(("bread", bread), ("eggs", eggs))
+    assert result.best_store == "aldi"
+    assert result.split is None
+
+
 def test_split_when_no_single_store_has_everything():
     result = basket(("milk", [offer("aldi", "Milk", 3.39, "2L")]), ("coke", [offer("costco", "Coke", 31.99, "30 x 375mL")]))
     assert result.best_store is None
@@ -146,3 +157,30 @@ def test_store_statuses_are_merged_worst_first():
     first = b.stores[0].store
     assert merged[first].status == "fallback" and merged[first].error == "blocked"
     assert merged[first].count == a.stores[0].count + b.stores[0].count
+
+
+def test_a_listing_with_no_size_and_no_unit_price_has_no_quantity():
+    assert offer_quantity(Offer(store="coles", store_product_id="1", name="Mystery Box", price=5.0)) is None
+
+
+def test_quantity_falls_back_to_the_unit_price():
+    loose = Offer(store="coles", store_product_id="1", name="Loose Bananas", price=1.20,
+                  unit_price={"price": 0.40, "per": "each", "dimension": "count"})
+    assert offer_quantity(loose) == Quantity(3, "count")
+
+
+def test_no_compare_size_without_unit_prices():
+    assert compare_size("milk", []) is None
+    no_unit = Offer(store="coles", store_product_id="1", name="Mystery Box", price=5.0)
+    assert compare_size("mystery", [no_unit]) is None
+    # A zero unit price gives no pack size to scale by.
+    free = Offer(store="coles", store_product_id="2", name="Free Sample", price=0.0,
+                 unit_price={"price": 0.0, "per": "each", "dimension": "count"})
+    assert compare_size("free sample", [free]) is None
+
+
+def test_items_without_sizes_compare_shelf_prices_keeping_each_stores_cheapest():
+    cards = [Offer(store="coles", store_product_id=str(i), name="Gift Card", price=p) for i, p in enumerate([50, 20, 30])]
+    item = price_item("gift card", SearchResponse(query="gift card", mode="sample", offers=cards, stores=[]))
+    assert item.compare_size is None
+    assert [(line.store, line.cost) for line in item.lines] == [("coles", 20.0)]
