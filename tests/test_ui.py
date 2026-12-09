@@ -287,3 +287,11 @@ def test_mobile_layout(browser, base_url):
     assert button["x"] + button["width"] <= form["x"] + form["width"], "Compare button sticks out of the search card"
     shot(pg, "05-mobile")
     context.close()
+
+
+def test_unit_prices_drop_a_meaningless_third_decimal(page):
+    search(page, "weet-bix")
+    units = page.locator(".offer").all_inner_texts()
+    assert any("$0.50 / 100g" in u for u in units)  # Costco 2 x 1.4kg at $13.99, not "$0.500"
+    # tiny prices still keep their third decimal
+    assert page.evaluate("unitText({price: 0.047, per: 'each'})") == "$0.047 / each"

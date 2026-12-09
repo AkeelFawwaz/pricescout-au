@@ -79,6 +79,15 @@ def test_history_sample_is_simulated_and_ends_at_current_price(client):
     assert points == again  # deterministic
 
 
+def test_history_sample_discounts_suit_the_store(client):
+    def lowest_ratio(store, product_id, regular):
+        points = client.get(f"/api/history/{store}/{product_id}", params={"source": "sample"}).json()
+        return min(p["price"] for p in points) / regular
+
+    assert lowest_ratio("costco", "s-cc-002", 47.99) >= 0.799  # no half-price weeks at Costco (allow cent rounding)
+    assert lowest_ratio("woolworths", "s-ww-010", 18.00) >= 0.5
+
+
 def test_history_unknown_product_is_empty(client):
     assert client.get("/api/history/coles/nope").json() == []
 
