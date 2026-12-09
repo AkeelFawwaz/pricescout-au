@@ -55,6 +55,30 @@
       </div>
     </form>
 
+    <details id="basket-panel" class="basket-panel">
+      <summary>Compare a whole shopping list</summary>
+      <form id="basket-form" class="basket-form" autocomplete="off">
+        <label for="basket-items" class="muted">One item per line, up to 15. Product names or barcodes.
+          Uses the data source and stores chosen above.</label>
+        <textarea id="basket-items" rows="6" maxlength="1600" spellcheck="false"
+                  placeholder="full cream milk 2L&#10;tim tam original&#10;coca-cola 24 x 375ml"></textarea>
+        <div class="basket-actions">
+          <button type="submit" id="basket-go">Compare basket</button>
+          <button type="button" id="basket-example" class="link-btn">Use an example list</button>
+        </div>
+      </form>
+    </details>
+
+    <section id="basket-results" class="basket-results" hidden>
+      <div id="basket-status" class="store-status"></div>
+      <p id="basket-message" class="message" hidden></p>
+      <div id="basket-summary" class="summary"></div>
+      <h2>Item by item <span class="muted">· each item priced for the same size at every store</span></h2>
+      <div class="table-scroll"><table id="basket-table" class="basket-table"></table></div>
+      <p class="muted basket-note">* scaled from a different pack size, e.g. a 3L bottle priced for 2L.
+        Hover a price to see the product.</p>
+    </section>
+
     <section id="watchlist-section" class="watchlist-section" hidden>
       <h2>Tracked searches <span class="muted">· checked daily with live prices</span></h2>
       <ul id="watchlist" class="watchlist"></ul>
@@ -97,5 +121,6 @@
       “Sample” results are illustrative demo data, not live prices.</p>
   </footer>
   <script src="app.js"></script>
+  <script src="basket.js"></script>
 </body>
 </html>

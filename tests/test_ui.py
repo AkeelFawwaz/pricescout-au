@@ -287,3 +287,22 @@ def test_mobile_layout(browser, base_url):
     assert button["x"] + button["width"] <= form["x"] + form["width"], "Compare button sticks out of the search card"
     shot(pg, "05-mobile")
     context.close()
+
+
+def test_basket_compares_a_shopping_list(page):
+    page.check('input[name="mode"][value="sample"]', force=True)
+    page.click("#basket-panel summary")
+    page.click("#basket-example")
+    page.wait_for_selector("#basket-results:not([hidden]) #basket-table tbody tr")
+    assert "cheapest single store" in page.inner_text("#basket-summary").lower()
+    assert "Woolworths + Costco" in page.inner_text("#basket-summary")
+    assert page.locator("#basket-table tbody tr").count() == 5
+    assert page.locator("#basket-table td.cheapest").count() == 5
+    assert page.locator("#basket-table td.pick").count() == 5
+    shot(page, "09-basket")
+
+    # The list is remembered, and a normal search replaces the basket on screen.
+    page.reload()
+    assert "vegemite 380g" in page.input_value("#basket-items")
+    search(page, "vegemite")
+    assert page.is_hidden("#basket-results")
