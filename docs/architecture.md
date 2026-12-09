@@ -739,7 +739,8 @@ observation is left out. Over the last 26 weeks, checked in this order:
 | `genuine` | on special and cheaper than usual by about what it claims |
 | `above_usual` | not on special and more than 5% above usual |
 
-With fewer than three observations or under two weeks of history, there is no verdict.
+There is no verdict until a price has been seen on at least three different days spanning two
+weeks: searching several times in one day counts once.
 
 ### Blocked stores
 

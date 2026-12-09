@@ -25,10 +25,11 @@ end (no build step) and SQLite for price history.
   Blocked or changed sites are detected and reported, a store that blocks is left alone with
   exponential backoff, and Auto mode shows its last-seen real prices (or sample data) instead,
   so one failing store never breaks a search.
-- **Tested end to end.** About 330 tests at 97% coverage: parsers against trimmed real responses,
-  matching rules, the API, WCAG contrast for both colour themes, and headless-browser UI tests.
-  GitHub Actions runs them on Python 3.11 to 3.13, and a guard fails any test that touches the
-  real network.
+- **Tested rigorously.** About 500 tests with 100% line and branch coverage: parsers against
+  trimmed real responses, property-based tests (Hypothesis) for the parsing and comparison rules,
+  the API, WCAG contrast for both colour themes, and headless-browser UI tests. Planted bugs in
+  the core logic are all caught. GitHub Actions runs everything on Python 3.11 to 3.13, and a
+  guard fails any test that touches the real network.
 - **Documented, and the docs are tested.** UML class diagrams, a sequence diagram and the
   database schema are in [the architecture guide](docs/architecture.md). A test checks the
   diagrams against the code, so they can't silently go out of date.
@@ -144,8 +145,9 @@ python -m playwright install chromium   # once, for the browser UI tests
 pytest --cov=pricescout
 ```
 
-About 330 tests, 97% coverage, and nothing touches the real store sites: `tests/conftest.py`
-fails any test that tries to make a real network request. GitHub Actions runs the whole suite,
+About 500 tests, 100% line and branch coverage, and nothing touches the real store sites:
+`tests/conftest.py` fails any test that tries to make a real network request. `pytest -m "not ui"`
+skips the browser tests. GitHub Actions runs the whole suite,
 UI tests included, on Python 3.11, 3.12 and 3.13 for every pull request and every push to `main`.
 The [development guide](docs/development.md#tests) says what each test file covers.
 

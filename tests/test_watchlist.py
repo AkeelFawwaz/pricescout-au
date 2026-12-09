@@ -70,6 +70,18 @@ def test_record_and_change_since_previous(watchlist):
     assert [r.unit_price for r in watchlist.history(w.id)] == [1.70, 1.65]
 
 
+def test_checks_are_ordered_by_time_whatever_their_time_zone(watchlist):
+    """Times are stored as text, so they must all be stored in UTC to sort correctly."""
+    w = watchlist.add("milk")
+    sydney = timezone(timedelta(hours=11))
+    first = datetime(2026, 12, 2, 9, 0, tzinfo=sydney)  # 22:00 UTC the day before
+    watchlist.record(w.id, response("coles", 1.70), first)
+    watchlist.record(w.id, response("aldi", 1.65), datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc))
+    assert [r.best_store for r in watchlist.history(w.id)] == ["coles", "aldi"]
+    assert watchlist.get(w.id).latest.best_store == "aldi"
+    assert watchlist.get(w.id).latest.checked_at.utcoffset() == timedelta(0)
+
+
 def test_no_change_reported_across_different_units(watchlist):
     w = watchlist.add("milk")
     watchlist.record(w.id, response("coles", 1.70, per="1L"))
@@ -139,6 +151,16 @@ def test_tracker_retries_only_the_blocked_store(tmp_path, watchlist):
     assert latest.stores_failed == [] and sorted(latest.stores_ok) == ["coles", "woolworths"]
     assert latest.best_store == "coles"  # the retried store's prices are compared too
     assert summary.stores_failed == 0
+
+
+def test_tracker_retries_only_the_searches_that_failed(tmp_path, watchlist):
+    ww, coles = FlakyStore("woolworths", 3.40), FlakyStore("coles", 3.00, block_times=1)
+    service = make_service(tmp_path, ww, coles)
+    watchlist.add("full cream milk", stores=["woolworths"])
+    watchlist.add("full cream milk", stores=["coles"])
+    summary = run(service, watchlist, retries=1, retry_delay=60)
+    assert (ww.calls, coles.calls) == (1, 2)  # the Woolworths-only search wasn't checked again
+    assert summary.ok and summary.stores_failed == 0
 
 
 def test_tracker_reports_stores_that_stay_blocked(tmp_path, watchlist):

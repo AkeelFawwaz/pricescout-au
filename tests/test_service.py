@@ -1,10 +1,13 @@
 import asyncio
 
+import httpx
+import pytest
+
 from pricescout.history import PriceHistory
 from pricescout.models import DataSource, Offer
 from pricescout.sample import SampleCatalog
-from pricescout.service import PriceService
-from pricescout.stores import StoreAdapter, StoreBlockedError
+from pricescout.service import PriceService, describe_error
+from pricescout.stores import StoreAdapter, StoreBlockedError, StorePageFormatError
 from pricescout.units import parse_quantity, unit_price_for
 
 
@@ -106,6 +109,20 @@ def test_sample_barcode_search_flags_exact_matches(tmp_path):
     assert any(g.cheapest_store == "woolworths" for g in resp.groups)  # Moccona on special at Woolworths
 
 
+def test_live_barcode_search_uses_open_food_facts(tmp_path, monkeypatch):
+    from pricescout import service as service_module
+    from pricescout.barcode import BarcodeProduct
+
+    async def found(code):
+        return BarcodeProduct(code=code, name="Full Cream Milk", brand="Generic", quantity="2L")
+
+    monkeypatch.setattr(service_module, "lookup_barcode", found)
+    listed = milk("woolworths", 3.40).model_copy(update={"barcode": "09300000000011"})
+    resp = asyncio.run(make_service(tmp_path, [FakeStore("woolworths", [listed])]).search_barcode("9300000000011", mode="live"))
+    assert resp.barcode_product == "Generic Full Cream Milk 2L"
+    assert [(o.store, o.matched_by) for o in resp.offers] == [("woolworths", "barcode")]
+
+
 def test_live_specials_are_judged_against_recorded_history(tmp_path):
     from datetime import datetime, timedelta, timezone
 
@@ -129,3 +146,25 @@ def test_sample_specials_use_simulated_history(tmp_path):
     on_special = [o for o in resp.offers if o.on_special]
     assert on_special and all(o.insight and o.insight.simulated for o in on_special)
     assert all(o.insight.verdict in {"genuine", "lowest"} for o in on_special)  # sample data invents no fake specials
+
+
+_REQUEST = httpx.Request("GET", "https://store.invalid/")
+
+
+@pytest.mark.parametrize("error, text", [
+    (StoreBlockedError("Coles refused the request (HTTP 403)"), "Coles refused the request (HTTP 403)"),
+    (asyncio.TimeoutError(), "timed out"),
+    (httpx.ReadTimeout("slow", request=_REQUEST), "timed out"),
+    (httpx.HTTPStatusError("boom", request=_REQUEST, response=httpx.Response(500, request=_REQUEST)), "HTTP 500"),
+    (httpx.ConnectError("refused", request=_REQUEST), "network error (ConnectError)"),
+    (StorePageFormatError("Aldi page had no product tiles"), "page format changed: Aldi page had no product tiles"),
+    (KeyError("price"), "could not read results (KeyError)"),
+])
+def test_store_failures_are_described_in_plain_words(error, text):
+    assert describe_error(error) == text
+
+
+def test_a_failing_store_reports_why(tmp_path):
+    service = make_service(tmp_path, [FakeStore("aldi", error=httpx.ConnectError("refused", request=_REQUEST))])
+    status = asyncio.run(service.search("milk", mode="live")).stores[0]
+    assert (status.status, status.error) == ("error", "network error (ConnectError)")

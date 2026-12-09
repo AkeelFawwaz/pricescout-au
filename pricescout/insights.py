@@ -22,7 +22,7 @@ from .models import PriceInsight, PricePoint, Verdict
 
 WINDOW_DAYS = 182  # about 26 weeks
 MIN_DAYS = 14
-MIN_POINTS = 3
+MIN_POINTS = 3  # different days with an observation
 CENT = 0.005
 
 
@@ -63,7 +63,10 @@ def assess(
     cutoff = now - timedelta(hours=1)
     past = [p for p in history if p.observed_at < cutoff]
     days = daily_prices(past, cutoff)
-    if len(past) < MIN_POINTS or len(days) < MIN_DAYS:
+    # Count the days a price was seen, not the observations: searching three times in a
+    # morning is one day's evidence, not three.
+    days_seen = len({p.observed_at.date() for p in past})
+    if days_seen < MIN_POINTS or len(days) < MIN_DAYS:
         return None
 
     all_prices = [p for p, _ in days]

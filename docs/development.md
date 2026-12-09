@@ -54,28 +54,46 @@ docs/                these documents and the README screenshots
 ## Tests
 
 ```powershell
-pytest                              # everything: about 330 tests, around 30 seconds
-pytest --cov=pricescout             # with coverage
+pytest                              # everything: about 500 tests, under a minute
+pytest -m "not ui"                  # skip the browser tests (about 30 seconds)
+pytest --cov=pricescout             # with line and branch coverage
 pytest tests/test_units.py -k sheets
-pytest --ignore=tests/test_ui.py    # skip the browser tests
 ```
 
 Nothing in the suite touches the real store websites: `tests/conftest.py` fails any test that
 tries to make an outside network request. Tests that need a response use a saved copy of a real
 one (the parser tests) or an `httpx.MockTransport`.
 
+The suite has three kinds of test:
+
+- **Example tests** pin down real cases: a real product title, a real store response, a price
+  history that should get a particular verdict.
+- **Property-based tests** (`test_*_properties.py`, using [Hypothesis](https://hypothesis.readthedocs.io))
+  generate hundreds of inputs and check rules that must always hold, such as "the two-store
+  split is never dearer than the cheapest two-store shop" or "searching twice in a day doesn't
+  change a verdict". When one fails, Hypothesis shrinks it to the smallest failing input and
+  remembers it in `.hypothesis/`, so the next run tries it first.
+- **Browser tests** (`test_ui.py`, marked `ui`) drive the real UI in headless Chromium.
+
+Coverage is 100% of lines and branches. That only shows every line ran, so the tests were also
+checked by planting bugs in the core logic (a wrong comparison, a dropped rounding step, the
+wrong end of a slice) and confirming that a test fails for each.
+
 | File | Covers |
 |---|---|
-| `test_units.py` | Pack-size parsing (`24 x 375mL`, `5,760 sheets`, nappy weight ratings) and unit prices |
-| `test_matching.py` | Relevance, GTIN keys, same-product grouping (flavour variants and house brands kept apart) |
-| `test_categories.py` | Product types from names (egg pasta vs eggs, "rolls" as packaging), filtering and differently worded types |
-| `test_insights.py` | Special verdicts: not a real saving, inflated "was" price, lowest in N weeks, above usual |
-| `test_basket.py` | Shopping lists: compare sizes, scaled costs, missing items, cheapest store and two-store split |
+| `test_units.py`, `test_units_properties.py` | Pack-size parsing (`24 x 375mL`, `5,760 sheets`, nappy weight ratings) in every spelling, case and spacing; unit-price arithmetic; never crashing on any text |
+| `test_matching.py`, `test_matching_properties.py` | Relevance and its size bonus, GTIN keys (EAN-13, GTIN-14, UPC-A), same-product grouping (symmetric, one listing per store, flavour variants and house brands kept apart) |
+| `test_categories.py`, `test_categories_properties.py` | Product types from names (egg pasta vs eggs, "rolls" as packaging), the last-word and "in"/"with" rules, filtering |
+| `test_insights.py`, `test_insights_properties.py` | Special verdicts, and that every verdict agrees with its own numbers whatever the history looks like |
+| `test_basket.py`, `test_basket_properties.py` | Shopping lists: compare sizes, scaled costs, totals, the best store, and the two-store split checked against brute force |
 | `test_parsers.py` | Each store's parser against trimmed copies of real responses |
+| `test_adapters.py` | Each store's `search()` end to end: the request it sends, prices in cents, missing fields, result limits, blocked and changed pages |
 | `test_http.py` | Rate limiting, block detection, Woolworths session retry, barcode lookup (mocked HTTP) |
-| `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording |
+| `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording, how store failures are described |
 | `test_blocking.py` | Blocked stores: cool-down and backoff, last-seen prices before sample data, old-database upgrade |
-| `test_watchlist.py` | Tracked searches, the daily check (retrying blocked stores, price moves) and its command line |
+| `test_history.py` | What gets recorded, repeat prices, and reading history back in time order whatever its time zone |
+| `test_sample.py` | The sample data's promises: in-store barcode range, no misleading verdicts, simulated history |
+| `test_watchlist.py` | Tracked searches, the daily check (retrying only what failed, price moves) and its command line |
 | `test_api.py` | Endpoints and input validation |
 | `test_theme_css.py` | Light and dark palettes: no stray colours, WCAG contrast for every text/background pair |
 | `test_docs.py` | The UML diagrams match the code; links in the docs resolve |
@@ -87,8 +105,9 @@ screenshot at each step.
 ## Continuous integration
 
 `.github/workflows/tests.yml` runs the whole suite, UI tests included, on Python 3.11, 3.12 and
-3.13 for every pull request and every push to `main`, and puts the coverage figure on the run
-page. A pull request should only be merged when all three pass.
+3.13 for every pull request and every push to `main`. It runs the property tests with more
+examples (`HYPOTHESIS_PROFILE=ci`), fails if coverage drops below 97%, and puts the line and
+branch coverage on the run page. A pull request should only be merged when all three pass.
 
 ## Common changes
 
