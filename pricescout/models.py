@@ -63,6 +63,7 @@ class Offer(BaseModel):
     relevance: float = 0.0
     rank: int = 0
     matched_by: Literal["barcode", "name"] | None = None
+    category: str | None = None  # product type from the name, e.g. "eggs" (categories.py)
     insight: PriceInsight | None = None
 
 
@@ -106,6 +107,8 @@ class SearchResponse(BaseModel):
     store_best: list[Offer] = []
     groups: list[ProductGroup] = []
     message: str | None = None
+    category: str | None = None  # product type the search asked for, if it named one
+    hidden_other_categories: int = 0  # matching listings left out because they're another type
 
 
 class BasketLine(BaseModel):

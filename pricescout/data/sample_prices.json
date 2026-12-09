@@ -18,6 +18,7 @@
     {"store": "woolworths", "id": "s-ww-005", "name": "Woolworths Free Range Eggs 12 Pack 700g", "brand": "Woolworths", "size": "12 pack", "price": 6.30},
     {"store": "coles", "id": "s-co-006", "name": "Coles Free Range Eggs 12 Pack", "brand": "Coles", "size": "12 pack", "price": 6.30},
     {"store": "aldi", "id": "s-al-003", "name": "Lodge Farms Free Range Eggs 12 Pack 700g", "brand": "Lodge Farms", "size": "12 pack", "price": 5.99},
+    {"store": "coles", "id": "s-co-014", "name": "Coles Free Range Egg Fettuccine 375g", "brand": "Coles", "size": "375g", "price": 3.00},
 
     {"store": "woolworths", "id": "s-ww-006", "name": "Arnott's Tim Tam Original Chocolate Biscuits 200g", "brand": "Arnott's", "size": "200g", "price": 3.00, "was_price": 6.00, "special_text": "1/2 Price", "barcode": "2000000000031"},
     {"store": "coles", "id": "s-co-007", "name": "Arnott's Tim Tam Original Chocolate Biscuits", "brand": "Arnott's", "size": "200g", "price": 6.00, "special_text": "Pick any 2 for $8", "barcode": "2000000000031"},

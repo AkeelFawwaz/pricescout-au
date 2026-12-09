@@ -12,7 +12,8 @@ import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .matching import gtin_key, relevance
+from .categories import typed_relevance
+from .matching import gtin_key
 from .models import DataSource, Offer, PricePoint
 from .units import parse_quantity, unit_price_for
 
@@ -51,7 +52,7 @@ class SampleCatalog:
         return offer
 
     def search(self, store: str, query: str, limit: int = 10) -> list[Offer]:
-        scored = [(relevance(query, o), o) for o in self._offers if o.store == store]
+        scored = [(typed_relevance(query, o), o) for o in self._offers if o.store == store]
         hits = [o for s, o in sorted(scored, key=lambda pair: -pair[0]) if s >= self._min_relevance]
         return [o.model_copy(deep=True) for o in hits[:limit]]
 

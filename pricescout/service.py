@@ -11,10 +11,11 @@ import httpx
 
 from .barcode import BarcodeProduct, clean_barcode, lookup_barcode
 from .basket import MAX_ITEMS as MAX_BASKET_ITEMS, compare_basket
+from .categories import categorise, typed_relevance
 from .config import Settings
 from .history import PriceHistory
 from .insights import assess
-from .matching import dominant_dimension, gtin_key, group_offers, normalise, relevance
+from .matching import dominant_dimension, gtin_key, group_offers, normalise
 from .models import (
     BasketResponse, DataSource, Mode, Offer, PriceInsight, PricePoint, SearchResponse, StoreInfo, StoreStatus,
 )
@@ -99,17 +100,29 @@ class PriceService:
         keys = [k for k in (stores or list(self.adapters)) if k in self.adapters]
         results = await asyncio.gather(*(self._search_store(k, query, mode, limit) for k in keys))
 
+        # A search that names a product type ("free range eggs") only wants that type, not egg
+        # pasta or Easter eggs. Listings whose type can't be told from the name are kept.
+        category = categorise(query)
+
         statuses: list[StoreStatus] = []
         offers: list[Offer] = []
         for store_status, store_offers in results:
             statuses.append(store_status)
             for rank, offer in enumerate(store_offers):
                 offer.rank = rank
-                offer.relevance = relevance(query, offer)
+                offer.category = categorise(offer.name)
+                offer.relevance = typed_relevance(query, offer)
                 offer.matched_by = "name"
                 offers.append(offer)
 
         self.history.record([o for o in offers if o.source == DataSource.LIVE])
+        hidden = 0
+        # Only when that type was found at all: "chocolate" with only chocolate biscuits in the
+        # results should show the biscuits rather than nothing.
+        if category and any(o.category == category for o in offers):
+            other = [o for o in offers if o.category not in (None, category)]
+            hidden = sum(1 for o in other if o.relevance >= self._min_relevance)
+            offers = [o for o in offers if o.category in (None, category)]
         # Keep results close to the best match: when some listings match every search word,
         # drop ones that only match half (e.g. other brands' coffee when searching "moccona coffee").
         top = max((o.relevance for o in offers), default=0.0)
@@ -117,7 +130,9 @@ class PriceService:
         relevant = [o for o in offers if o.relevance >= floor]
         for o in relevant:
             o.insight = self.price_insight(o)
-        return self.summarise(query, mode, statuses, relevant)
+        response = self.summarise(query, mode, statuses, relevant)
+        response.category, response.hidden_other_categories = category, hidden
+        return response
 
     def summarise(self, query: str, mode: Mode, statuses: list[StoreStatus], offers: list[Offer]) -> SearchResponse:
         dimension = dominant_dimension(offers)
