@@ -70,6 +70,18 @@ def test_record_and_change_since_previous(watchlist):
     assert [r.unit_price for r in watchlist.history(w.id)] == [1.70, 1.65]
 
 
+def test_checks_are_ordered_by_time_whatever_their_time_zone(watchlist):
+    """Times are stored as text, so they must all be stored in UTC to sort correctly."""
+    w = watchlist.add("milk")
+    sydney = timezone(timedelta(hours=11))
+    first = datetime(2026, 12, 2, 9, 0, tzinfo=sydney)  # 22:00 UTC the day before
+    watchlist.record(w.id, response("coles", 1.70), first)
+    watchlist.record(w.id, response("aldi", 1.65), datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc))
+    assert [r.best_store for r in watchlist.history(w.id)] == ["coles", "aldi"]
+    assert watchlist.get(w.id).latest.best_store == "aldi"
+    assert watchlist.get(w.id).latest.checked_at.utcoffset() == timedelta(0)
+
+
 def test_no_change_reported_across_different_units(watchlist):
     w = watchlist.add("milk")
     watchlist.record(w.id, response("coles", 1.70, per="1L"))

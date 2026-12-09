@@ -48,6 +48,8 @@ class PriceHistory:
             for o in offers:
                 if o.source != DataSource.LIVE:
                     continue
+                # Stored as UTC text, so ORDER BY observed_at is time order.
+                at = o.fetched_at.astimezone(timezone.utc)
                 last = self._conn.execute(
                     "SELECT price, observed_at FROM observations WHERE store=? AND product_id=? "
                     "ORDER BY observed_at DESC LIMIT 1",
@@ -55,13 +57,13 @@ class PriceHistory:
                 ).fetchone()
                 if last:
                     last_price, last_at = last
-                    recent = o.fetched_at - datetime.fromisoformat(last_at) < self._min_gap
+                    recent = at - datetime.fromisoformat(last_at) < self._min_gap
                     if recent and abs(last_price - o.price) < 0.005:
                         continue
                 self._conn.execute(
                     "INSERT INTO observations (store, product_id, name, price, on_special, observed_at, offer_json) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (o.store, o.store_product_id, o.name, o.price, int(o.on_special), o.fetched_at.isoformat(),
+                    (o.store, o.store_product_id, o.name, o.price, int(o.on_special), at.isoformat(),
                      o.model_dump_json(exclude=_NOT_STORED)),
                 )
                 saved += 1

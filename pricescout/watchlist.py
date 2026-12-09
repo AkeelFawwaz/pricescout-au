@@ -163,7 +163,7 @@ class Watchlist:
         """Save the outcome of one check of a tracked search."""
         best = response.best_value
         result = WatchResult(
-            checked_at=checked_at or datetime.now(timezone.utc),
+            checked_at=(checked_at or datetime.now(timezone.utc)).astimezone(timezone.utc),  # UTC sorts as text
             best_store=best.store if best else None,
             best_name=best.name if best else None,
             best_price=best.price if best else None,
