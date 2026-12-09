@@ -25,6 +25,21 @@ class UnitPrice(BaseModel):
     dimension: Dimension
 
 
+Verdict = Literal["no_real_saving", "inflated_was", "lowest", "genuine", "above_usual"]
+
+
+class PriceInsight(BaseModel):
+    """How today's price compares with the listing's own history (see insights.py)."""
+
+    verdict: Verdict
+    text: str
+    usual: float  # median daily price over the window
+    lowest: float
+    weeks: int  # length of the history the verdict is based on
+    real_saving: float | None = None  # against the usual regular price, for specials
+    simulated: bool = False  # based on the sample data's simulated history
+
+
 class Offer(BaseModel):
     """One product listing at one store."""
 
@@ -48,6 +63,7 @@ class Offer(BaseModel):
     relevance: float = 0.0
     rank: int = 0
     matched_by: Literal["barcode", "name"] | None = None
+    insight: PriceInsight | None = None
 
 
 class StoreInfo(BaseModel):

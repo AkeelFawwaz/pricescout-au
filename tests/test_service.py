@@ -104,3 +104,28 @@ def test_sample_barcode_search_flags_exact_matches(tmp_path):
     exact = {o.store for o in resp.offers if o.matched_by == "barcode"}
     assert exact == {"woolworths", "coles"}
     assert any(g.cheapest_store == "woolworths" for g in resp.groups)  # Moccona on special at Woolworths
+
+
+def test_live_specials_are_judged_against_recorded_history(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    service = make_service(tmp_path, [])
+    now = datetime.now(timezone.utc)
+    # Recorded by earlier live searches: $5.00 most weeks, briefly $6.50.
+    for weeks_ago, price in [(8, 5.0), (7, 5.0), (6, 6.5), (5, 5.0), (4, 5.0), (3, 5.0), (2, 5.0), (1, 5.0)]:
+        service.history.record([milk("coles", price).model_copy(update={"fetched_at": now - timedelta(weeks=weeks_ago)})])
+
+    special = milk("coles", 5.0).model_copy(update={"was_price": 6.5, "on_special": True})
+    service.adapters["coles"] = FakeStore("coles", [special])
+    resp = asyncio.run(service.search("full cream milk", mode="live"))
+    insight = resp.offers[0].insight
+    assert insight.verdict == "no_real_saving" and not insight.simulated
+    assert insight.usual == 5.0
+
+
+def test_sample_specials_use_simulated_history(tmp_path):
+    stores = [FakeStore(k) for k in ("woolworths", "coles", "aldi", "costco", "amazon")]
+    resp = asyncio.run(make_service(tmp_path, stores).search("moccona coffee", mode="sample"))
+    on_special = [o for o in resp.offers if o.on_special]
+    assert on_special and all(o.insight and o.insight.simulated for o in on_special)
+    assert all(o.insight.verdict in {"genuine", "lowest"} for o in on_special)  # sample data invents no fake specials

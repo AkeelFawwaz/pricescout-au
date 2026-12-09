@@ -13,8 +13,11 @@ from .barcode import BarcodeProduct, clean_barcode, lookup_barcode
 from .basket import MAX_ITEMS as MAX_BASKET_ITEMS, compare_basket
 from .config import Settings
 from .history import PriceHistory
+from .insights import assess
 from .matching import dominant_dimension, gtin_key, group_offers, normalise, relevance
-from .models import BasketResponse, DataSource, Mode, Offer, PricePoint, SearchResponse, StoreInfo, StoreStatus
+from .models import (
+    BasketResponse, DataSource, Mode, Offer, PriceInsight, PricePoint, SearchResponse, StoreInfo, StoreStatus,
+)
 from .sample import SampleCatalog
 from .stores import ALL_STORES, StoreAdapter, StoreBlockedError, StorePageFormatError
 
@@ -112,6 +115,8 @@ class PriceService:
         top = max((o.relevance for o in offers), default=0.0)
         floor = max(self._min_relevance, top - self.RELEVANCE_WINDOW)
         relevant = [o for o in offers if o.relevance >= floor]
+        for o in relevant:
+            o.insight = self.price_insight(o)
         return self.summarise(query, mode, statuses, relevant)
 
     def summarise(self, query: str, mode: Mode, statuses: list[StoreStatus], offers: list[Offer]) -> SearchResponse:
@@ -201,6 +206,14 @@ class PriceService:
         return compare_basket(queries, list(responses), mode, names)
 
     # ---- history ---------------------------------------------------------
+
+    def price_insight(self, offer: Offer) -> PriceInsight | None:
+        """Judge the listing's price (and any special) against its own history."""
+        points = self.price_history(offer.store, offer.store_product_id, offer.source)
+        return assess(
+            offer.price, offer.was_price, offer.on_special, points, offer.fetched_at,
+            simulated=offer.source == DataSource.SAMPLE,
+        )
 
     def price_history(self, store: str, product_id: str, source: DataSource) -> list[PricePoint]:
         if source == DataSource.SAMPLE:

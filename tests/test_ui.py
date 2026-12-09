@@ -133,6 +133,14 @@ def test_basket_compares_a_shopping_list(page):
     assert page.is_hidden("#basket-results")
 
 
+def test_specials_show_a_history_verdict(page):
+    search(page, "moccona coffee")
+    tag = page.locator('.offer .tag[data-verdict]').first
+    assert tag.inner_text() == "Genuine special: usually $18.00"
+    assert "simulated" in tag.get_attribute("title")
+    assert "insight-good" in tag.get_attribute("class")
+
+
 def test_barcode_example_flags_exact_matches(page):
     page.check('input[name="mode"][value="sample"]', force=True)
     page.click('.examples button[data-q="2000000000062"]')
