@@ -92,6 +92,50 @@ class SearchResponse(BaseModel):
     message: str | None = None
 
 
+class BasketLine(BaseModel):
+    """One store's option for one basket item."""
+
+    store: str
+    offer: Offer
+    cost: float  # price of the item's compare size at this store's best unit price
+    exact_size: bool  # the listing itself is the compare size, not scaled from another pack
+
+
+class BasketItem(BaseModel):
+    query: str
+    compare_size: str | None = None  # e.g. "2L"; None when there are no unit prices to scale by
+    lines: list[BasketLine] = []  # cheapest first
+    cheapest_store: str | None = None
+    message: str | None = None
+
+
+class BasketStoreTotal(BaseModel):
+    store: str
+    name: str
+    total: float  # cost of the items this store has
+    found: int
+    missing: list[str] = []  # item queries this store doesn't have
+
+
+class BasketSplit(BaseModel):
+    """The cheapest way to buy the whole basket from two stores."""
+
+    stores: list[str]
+    total: float
+    saving: float | None = None  # against the cheapest single store, if one has everything
+    picks: list[str | None]  # store to buy each item from, in item order
+
+
+class BasketResponse(BaseModel):
+    mode: Mode
+    items: list[BasketItem]
+    totals: list[BasketStoreTotal]  # stores with every item first, then cheapest first
+    best_store: str | None = None
+    split: BasketSplit | None = None
+    stores: list[StoreStatus] = []
+    message: str | None = None
+
+
 class PricePoint(BaseModel):
     observed_at: datetime
     price: float

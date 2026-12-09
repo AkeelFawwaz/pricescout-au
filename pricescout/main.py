@@ -15,7 +15,8 @@ from pydantic import BaseModel, Field
 
 from .barcode import clean_barcode
 from .config import Settings
-from .models import DataSource, Mode, PricePoint, SearchResponse, StoreInfo
+from .basket import MAX_ITEMS as MAX_BASKET_ITEMS
+from .models import BasketResponse, DataSource, Mode, PricePoint, SearchResponse, StoreInfo
 from .service import PriceService, build_service
 from .track import run_watchlist
 from .watchlist import Watch, WatchKind, Watchlist, WatchlistFullError, WatchResult
@@ -88,6 +89,23 @@ async def search_barcode(
     if cleaned is None:
         raise HTTPException(status_code=422, detail="A barcode has 8 to 14 digits.")
     return await _service(request).search_barcode(cleaned, mode, _stores(request, stores), limit)
+
+
+class BasketIn(BaseModel):
+    items: list[str] = Field(min_length=1, max_length=MAX_BASKET_ITEMS, description="Product names or barcodes")
+    mode: Mode = "auto"
+    stores: list[str] | None = None
+
+
+@app.post("/api/basket", response_model=BasketResponse)
+async def basket(request: Request, body: BasketIn):
+    """Price a shopping list at every store, with the cheapest single store and two-store split."""
+    items = [item for item in body.items if len(item.strip()) >= 2]
+    if not items:
+        raise HTTPException(status_code=422, detail="Add at least one item (2 characters or more).")
+    if any(len(item) > 100 for item in items):
+        raise HTTPException(status_code=422, detail="Each item can be at most 100 characters.")
+    return await _service(request).basket(items, body.mode, _stores(request, body.stores))
 
 
 @app.get("/api/history/{store}/{product_id}", response_model=list[PricePoint])
