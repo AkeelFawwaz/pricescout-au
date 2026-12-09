@@ -161,6 +161,17 @@ function sortedOffers() {
   return offers; // "unit" is the server's order
 }
 
+// Verdict on today's price from the listing's own history (pricescout/insights.py).
+const WARNING_VERDICTS = new Set(["no_real_saving", "inflated_was", "above_usual"]);
+
+function insightTag(insight) {
+  if (!insight) return null;
+  const basis = `Based on ${insight.weeks} weeks of ${insight.simulated ? "simulated (sample data)" : "recorded"} price history. ` +
+    `Usual price ${money(insight.usual)}, lowest ${money(insight.lowest)}.`;
+  const kind = WARNING_VERDICTS.has(insight.verdict) ? "insight-warn" : "insight-good";
+  return h("span", { class: `tag ${kind}`, title: basis, "data-verdict": insight.verdict }, insight.text);
+}
+
 function renderOffers() {
   const offers = sortedOffers();
   $("#all-section").hidden = !offers.length;
@@ -177,6 +188,7 @@ function renderOffers() {
           isBest ? h("span", { class: "tag best" }, "Best value") : null,
           o.size ? h("span", {}, o.size) : null,
           o.on_special ? h("span", { class: "tag special" }, o.special_text || "Special") : (o.special_text ? h("span", { class: "tag special" }, o.special_text) : null),
+          insightTag(o.insight),
           o.matched_by === "barcode" ? h("span", { class: "tag barcode" }, "Barcode match") : null,
           o.source === "sample" ? h("span", { class: "tag sample" }, "Sample data") : null,
           o.in_stock ? null : h("span", { class: "tag oos" }, "Unavailable"))),
