@@ -100,6 +100,8 @@ async def run_watchlist(
             break
         log.info("Retry %d/%d in %.0fs for %d search(es) with failed stores", attempt, retries, retry_delay, len(pending))
         await sleep(retry_delay)
+        # This wait is the deliberate, spaced retry, so let it through any cool-down still running.
+        service.clear_cooldown({store for stores in pending.values() for store in stores})
         for watch in watches:
             if watch.id in pending:
                 retry = await _check(service, watch, pending[watch.id])
