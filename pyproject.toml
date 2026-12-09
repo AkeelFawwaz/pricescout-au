@@ -7,3 +7,13 @@ requires-python = ">=3.11"
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "ui: headless-browser tests (need Playwright); skip them with -m \"not ui\"",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["pricescout"]
+
+[tool.coverage.report]
+exclude_also = ['if __name__ == "__main__":']

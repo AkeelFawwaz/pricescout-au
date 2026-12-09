@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
+pytestmark = pytest.mark.ui
 import uvicorn  # noqa: E402
 
 SHOTS = os.getenv("UI_SCREENSHOTS")
