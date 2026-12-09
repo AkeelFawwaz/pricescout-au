@@ -15,6 +15,7 @@ Mode = Literal["auto", "live", "sample"]
 class DataSource(str, Enum):
     LIVE = "live"
     SAMPLE = "sample"
+    CACHED = "cached"  # last prices a live search returned, shown while the store is failing
 
 
 class UnitPrice(BaseModel):
