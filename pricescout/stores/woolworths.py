@@ -42,15 +42,14 @@ class WoolworthsStore(StoreAdapter):
             "Origin": "https://www.woolworths.com.au",
             "Referer": f"https://www.woolworths.com.au/shop/search/products?searchTerm={quote(query)}",
         }
-        for attempt in range(2):
+        await self._ensure_session()
+        try:
+            response = await self._request("POST", self.SEARCH_URL, json=payload, headers=headers)
+        except StoreBlockedError:
+            # The cookies may have expired: get fresh ones and try once more.
+            self._session_ready = False
             await self._ensure_session()
-            try:
-                response = await self._request("POST", self.SEARCH_URL, json=payload, headers=headers)
-                break
-            except StoreBlockedError:
-                if attempt == 1:
-                    raise
-                self._session_ready = False  # cookies may have expired; get fresh ones
+            response = await self._request("POST", self.SEARCH_URL, json=payload, headers=headers)
         try:
             data = response.json()
         except ValueError as exc:
