@@ -153,6 +153,16 @@ def test_tracker_retries_only_the_blocked_store(tmp_path, watchlist):
     assert summary.stores_failed == 0
 
 
+def test_tracker_retries_only_the_searches_that_failed(tmp_path, watchlist):
+    ww, coles = FlakyStore("woolworths", 3.40), FlakyStore("coles", 3.00, block_times=1)
+    service = make_service(tmp_path, ww, coles)
+    watchlist.add("full cream milk", stores=["woolworths"])
+    watchlist.add("full cream milk", stores=["coles"])
+    summary = run(service, watchlist, retries=1, retry_delay=60)
+    assert (ww.calls, coles.calls) == (1, 2)  # the Woolworths-only search wasn't checked again
+    assert summary.ok and summary.stores_failed == 0
+
+
 def test_tracker_reports_stores_that_stay_blocked(tmp_path, watchlist):
     service = make_service(tmp_path, FlakyStore("woolworths", 3.40), FlakyStore("coles", 3.00, block_times=99))
     w = watchlist.add("full cream milk")

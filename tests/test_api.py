@@ -218,3 +218,12 @@ def test_basket_respects_store_choice(client):
 ])
 def test_basket_validation(client, body):
     assert client.post("/api/basket", json=body).status_code == 422
+
+
+def test_a_full_watchlist_is_a_conflict(client, monkeypatch):
+    import pricescout.watchlist as watchlist_module
+
+    monkeypatch.setattr(watchlist_module, "MAX_WATCHES", len(client.get("/api/watchlist").json()))
+    r = client.post("/api/watchlist", json={"query": "one search too many"})
+    assert r.status_code == 409
+    assert r.json()["detail"].startswith("You can track up to")
