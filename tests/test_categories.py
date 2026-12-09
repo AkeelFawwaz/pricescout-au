@@ -99,3 +99,8 @@ def test_sample_catalog_finds_differently_worded_types():
     catalog = SampleCatalog()
     assert catalog.search("coles", "toilet paper")  # Quilton Toilet Tissue
     assert [o.name for o in catalog.search("coles", "egg pasta")] == ["Coles Free Range Egg Fettuccine 375g"]
+
+
+def test_a_modifier_with_no_type_before_it_doesnt_hide_the_type():
+    """Only words after "with" are ignored, and only when the words before it name a type."""
+    assert categorise("Made with Love Biscuits") == "biscuits & crackers"
