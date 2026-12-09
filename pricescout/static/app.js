@@ -11,6 +11,20 @@ let lastResponse = null;
 let currentSearch = null; // {query, kind, stores} of the search on screen
 let watches = [];         // tracked searches from /api/watchlist
 
+// Where a price came from when it isn't live: sample data, or the store's last real prices
+// (shown while the store is blocking us or down).
+const fallbackText = (s) => (s.source === "cached" ? "showing prices last seen there" : "showing sample");
+const seenDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+function sourceTag(o, short = false) {
+  if (o.source === "sample") return h("span", { class: "tag sample" }, short ? "sample" : "Sample data");
+  if (o.source === "cached") {
+    return h("span", { class: "tag sample", title: "The store couldn't be reached, so this is the last price PriceScout saw there." },
+      `Last seen ${seenDate(o.fetched_at)}`);
+  }
+  return null;
+}
+
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -97,7 +111,7 @@ function render(data) {
   $("#store-status").replaceChildren(...data.stores.map((s) => {
     const label = s.status === "ok"
       ? `${s.source === "sample" ? "sample" : "live"} · ${s.count} found · ${(s.elapsed_ms / 1000).toFixed(1)}s`
-      : s.status === "fallback" ? `live failed (${s.error}), showing sample` : `failed: ${s.error}`;
+      : s.status === "fallback" ? `live failed (${s.error}), ${fallbackText(s)}` : `failed: ${s.error}`;
     return h("span", { class: `chip ${s.status}` }, h("strong", {}, s.name), " ", h("small", {}, label));
   }));
 
@@ -119,7 +133,7 @@ function renderSummary(data) {
       h("h3", {}, `Best value (per ${data.compare_per})`),
       h("div", { class: "store-name" }, storeName(o.store)),
       h("div", { class: "big" }, unitText(o.unit_price)),
-      h("div", {}, `${o.name} — ${money(o.price)}`, o.source === "sample" ? h("span", { class: "tag sample" }, " sample") : null)));
+      h("div", {}, `${o.name} — ${money(o.price)} `, sourceTag(o, true))));
   }
   const sameListing = (a, b) => a && b && a.store === b.store && a.store_product_id === b.store_product_id;
   if (data.cheapest && !sameListing(data.cheapest, data.best_value)) {
@@ -190,7 +204,7 @@ function renderOffers() {
           o.on_special ? h("span", { class: "tag special" }, o.special_text || "Special") : (o.special_text ? h("span", { class: "tag special" }, o.special_text) : null),
           insightTag(o.insight),
           o.matched_by === "barcode" ? h("span", { class: "tag barcode" }, "Barcode match") : null,
-          o.source === "sample" ? h("span", { class: "tag sample" }, "Sample data") : null,
+          sourceTag(o),
           o.in_stock ? null : h("span", { class: "tag oos" }, "Unavailable"))),
       h("div", { class: "prices" },
         h("div", {}, o.was_price ? h("span", { class: "was" }, money(o.was_price)) : null, h("span", { class: "price" }, money(o.price))),
