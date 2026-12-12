@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import quote
 
 from ..models import Offer
+from ..specials import WEDNESDAY
 from ..units import parse_quantity, unit_price_for, unit_price_from_measure
 from .base import StoreAdapter, StoreBlockedError, StorePageFormatError
 
@@ -15,6 +16,7 @@ class WoolworthsStore(StoreAdapter):
     name = "Woolworths"
     homepage = "https://www.woolworths.com.au/"
     notes = "Online prices; specials and barcodes come from the site's search API."
+    specials_start = WEDNESDAY
 
     SEARCH_URL = "https://www.woolworths.com.au/apis/ui/Search/products"
 

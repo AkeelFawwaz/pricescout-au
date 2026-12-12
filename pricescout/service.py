@@ -21,6 +21,7 @@ from .models import (
     BasketResponse, DataSource, Mode, Offer, PriceInsight, PricePoint, SearchResponse, StoreInfo, StoreStatus,
 )
 from .sample import SampleCatalog
+from .specials import still_current
 from .stores import ALL_STORES, StoreAdapter, StoreBlockedError, StorePageFormatError
 
 log = logging.getLogger(__name__)
@@ -97,9 +98,16 @@ class PriceService:
             self._blocked_until.pop(key, None)
 
     def _last_seen(self, key: str, query: str, limit: int) -> list[Offer]:
-        """Recent real prices from this store that match the query, newest listing per product."""
-        since = datetime.now(timezone.utc) - timedelta(days=self._last_seen_days)
-        scored = [(typed_relevance(query, o), o) for o in self.history.last_seen(key, since)]
+        """Recent real prices from this store that match the query, newest listing per product.
+
+        A listing saved while on special is left out once that special has ended: its price
+        after the special isn't known.
+        """
+        now = datetime.now(timezone.utc)
+        week_starts = self.adapters[key].specials_start
+        current = [o for o in self.history.last_seen(key, now - timedelta(days=self._last_seen_days))
+                   if still_current(o, now, week_starts)]
+        scored = [(typed_relevance(query, o), o) for o in current]
         matches = sorted((pair for pair in scored if pair[0] >= self._min_relevance), key=lambda pair: -pair[0])
         return [o for _, o in matches[:limit]]
 

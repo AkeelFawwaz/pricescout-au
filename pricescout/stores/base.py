@@ -34,6 +34,8 @@ class StoreAdapter(ABC):
     name: ClassVar[str]
     homepage: ClassVar[str]
     notes: ClassVar[str | None] = None
+    # Weekday the store's specials change (Monday is 0), or None if it has no known weekly cycle.
+    specials_start: ClassVar[int | None] = None
 
     def __init__(self, timeout: float = 15.0, min_interval: float = 1.5) -> None:
         # One client per store keeps each site's cookies separate.
