@@ -91,6 +91,7 @@ wrong end of a slice) and confirming that a test fails for each.
 | `test_http.py` | Rate limiting, block detection, Woolworths session retry, barcode lookup (mocked HTTP) |
 | `test_service.py` | Best value vs cheapest, sample fallback, caching, history recording, how store failures are described |
 | `test_blocking.py` | Blocked stores: cool-down and backoff, last-seen prices before sample data, old-database upgrade |
+| `test_specials.py` | When a saved special has ended: Wednesday cycles in Sydney time, daylight saving, stores without a cycle |
 | `test_history.py` | What gets recorded, repeat prices, and reading history back in time order whatever its time zone |
 | `test_sample.py` | The sample data's promises: in-store barcode range, no misleading verdicts, simulated history |
 | `test_watchlist.py` | Tracked searches, the daily check (retrying only what failed, price moves) and its command line |
