@@ -71,7 +71,9 @@ end (no build step) and SQLite for price history.
   a request is left alone for 10 minutes (doubling on repeat blocks, up to 2 hours) instead of
   being asked again on every search.
 - **Last-seen prices when a store is down.** In Auto mode a blocked or failing store shows the
-  real prices it last returned (up to 14 days old, dated "Last seen 3 Dec"). Sample data is
+  real prices it last returned (up to 14 days old, dated "Last seen 3 Dec"). Woolworths and
+  Coles change their specials every Wednesday, so a saved special disappears once its week is
+  over instead of being shown as this week's price. Sample data is
   only used when there are none.
 
 ## Screenshots

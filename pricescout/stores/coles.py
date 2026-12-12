@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from ..models import Offer
+from ..specials import WEDNESDAY
 from ..units import unit_price_for, unit_price_from_measure, parse_quantity
 from .base import StoreAdapter, StoreBlockedError, StorePageFormatError
 
@@ -26,6 +27,7 @@ class ColesStore(StoreAdapter):
         "Online prices from the search page. Coles does not publish barcodes there, and its bot "
         "protection often turns away automated requests; Auto mode then shows the last prices seen."
     )
+    specials_start = WEDNESDAY
 
     async def search(self, query: str, limit: int = 10) -> list[Offer]:
         url = f"https://www.coles.com.au/search/products?q={quote_plus(query)}"

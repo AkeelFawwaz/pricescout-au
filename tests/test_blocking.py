@@ -10,6 +10,7 @@ from pricescout.history import PriceHistory
 from pricescout.models import DataSource, Offer
 from pricescout.sample import SampleCatalog
 from pricescout.service import PriceService
+from pricescout.specials import STORE_TIME, WEDNESDAY
 from pricescout.stores import StoreAdapter, StoreBlockedError
 from pricescout.units import parse_quantity, unit_price_for
 
@@ -113,6 +114,31 @@ def test_old_last_seen_prices_are_not_used(tmp_path):
     service = service_with(tmp_path, SwitchableStore("coles", error=StoreBlockedError("blocked")), last_seen_days=7)
     service.history.record([lamingtons().model_copy(update={"fetched_at": NOW - timedelta(days=8)})])
     assert search(service).stores[0].source == DataSource.SAMPLE
+
+
+def _this_specials_week_started() -> datetime:
+    """Midnight on the most recent Wednesday, Sydney time (written out here, not via specials.py)."""
+    local = datetime.now(STORE_TIME)
+    start = (local - timedelta(days=(local.weekday() - WEDNESDAY) % 7)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return start.astimezone(timezone.utc)
+
+
+def test_last_seen_specials_from_an_earlier_week_are_not_shown(tmp_path):
+    coles = SwitchableStore("coles", error=StoreBlockedError("blocked"))
+    coles.specials_start = WEDNESDAY
+    service = service_with(tmp_path, coles)
+    week_start = _this_specials_week_started()
+    last_week = week_start - timedelta(hours=1)
+    this_week = week_start + (datetime.now(timezone.utc) - week_start) / 2
+    service.history.record([
+        lamingtons(price=3.00, product_id="ended").model_copy(
+            update={"was_price": 5.50, "on_special": True, "fetched_at": last_week}),
+        lamingtons(price=3.50, product_id="current").model_copy(
+            update={"was_price": 5.50, "on_special": True, "fetched_at": this_week}),
+        lamingtons(price=5.50, product_id="regular").model_copy(update={"fetched_at": last_week}),
+    ])
+    shown = {o.store_product_id for o in search(service).offers}
+    assert shown == {"current", "regular"}  # last week's special ended; its price now is unknown
 
 
 def test_live_mode_never_falls_back(tmp_path):

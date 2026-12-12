@@ -63,6 +63,7 @@ without a network, a database or a browser.
 | `categories.py` | Product type from a name ("Egg **Pasta**" vs "Free Range **Eggs**") | — |
 | `insights.py` | Verdict on a price or special from the listing's own history | — |
 | `basket.py` | Shopping list totals, cheapest store and two-store split | — |
+| `specials.py` | When a saved special has ended (weekly cycles, Sydney time) | — |
 | `models.py` | Pydantic models shared by every layer and returned by the API | — |
 | `config.py` | `Settings` from environment variables | env |
 
@@ -138,6 +139,7 @@ classDiagram
         +name: str$
         +homepage: str$
         +notes: str?$
+        +specials_start: int?$
         -_client: AsyncClient
         -_min_interval: float
         -_last_request: float
@@ -549,6 +551,13 @@ classDiagram
         +price_item(query, response) BasketItem
         +compare_basket(queries, responses, mode, store_names) BasketResponse
     }
+    class specials {
+        <<module>>
+        +WEDNESDAY: int$
+        +MAX_SPECIAL_DAYS: int$
+        +special_ends(seen_at, week_starts) datetime
+        +still_current(offer, now, week_starts) bool
+    }
     class barcode {
         <<module>>
         +clean_barcode(code) str?
@@ -598,6 +607,7 @@ sequenceDiagram
             A-->>S: error
             S->>S: start a cool-down if it was a block
             S->>H: last_seen(store, since 14 days ago)
+            S->>S: drop specials whose week has ended
             alt relevant listings seen recently
                 H-->>S: offers (source CACHED)
             else nothing recent
@@ -747,7 +757,13 @@ weeks: searching several times in one day counts once.
 When a store refuses a request (HTTP 401, 403, 429 or 503, or a bot-challenge page), it is left
 alone for 10 minutes, doubling on each repeat block up to 2 hours; a success resets it. The daily
 check's spaced retry is let through. In Auto mode a failing store shows its last-seen real prices
-(up to 14 days old), and sample data only if there are none. See [decisions](decisions.md#4-dont-get-around-bot-protection)
+(up to 14 days old), and sample data only if there are none.
+
+A saved special is only shown while it can still be on. Woolworths and Coles change their
+specials overnight into Wednesday (`specials_start` on the adapter), so a special seen there
+lasts until the next Wednesday midnight, Sydney time; other stores' specials are trusted for a
+week. After that the listing is left out, because its price after the special isn't known.
+Shelf prices that weren't on special stay for the full 14 days. See [decisions](decisions.md#4-dont-get-around-bot-protection)
 for why the app doesn't try to get past bot protection.
 
 ## Front end

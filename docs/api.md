@@ -20,7 +20,7 @@ Every response type is drawn in the [domain model diagram](architecture.md#2-dom
 
 | Parameter | Values | Meaning |
 |---|---|---|
-| `mode` | `auto` (default), `live`, `sample` | `live`: real prices only; a failing store returns no results. `sample`: bundled demo data, no store is contacted. `auto`: live, and for a failing store its last-seen real prices (up to 14 days old), else sample data. |
+| `mode` | `auto` (default), `live`, `sample` | `live`: real prices only; a failing store returns no results. `sample`: bundled demo data, no store is contacted. `auto`: live, and for a failing store its last-seen real prices (up to 14 days old; specials only until their special week ends), else sample data. |
 | `stores` | store keys, e.g. `coles,aldi` | Which stores to search. Default: every configured store. In query strings it's comma separated; in JSON bodies it's a list. |
 | `limit` | 1 to 36, default 10 | Results per store, before filtering. |
 
